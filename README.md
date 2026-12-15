@@ -1,0 +1,62 @@
+# Blueprint
+
+A delivery kit for agent engagements. A partner describes what the agent may do in one file; the
+kit turns that into a tested repository and a runbook, from discovery to handover.
+
+**Status: the kit is built and tested on its own starter example.** It has not yet been used for
+an engagement it was not built around, its agent has not yet been run with a real model, and its
+deployment files have not been run in CI. Those come next.
+
+## Use it
+
+```bash
+pip install -e .
+blueprint start lifts          # three files with a small working example; edit them
+blueprint check lifts          # says what is wrong with the contract, in words
+blueprint new lifts ../lifts   # the repository
+```
+
+## One contract, read by everything
+
+`contract.yaml` lists the tools, their arguments, the fields they return, who may use and see
+what, and how much the customer's system can take.
+
+| What comes out | Where its rules come from |
+|:--|:--|
+| MCP gateway: identity, scopes, argument checks, hidden fields, two-step writes, audit | Reads the contract when it starts |
+| Agent on Google ADK | Its role and rules are in the contract |
+| Attack suite over real HTTP, with ordinary use beside it | Worked out from the contract: a new tool brings its own attacks |
+| Evaluation with no model as judge | Scenarios, played first by a perfect, a silent and a hasty agent |
+| Apigee proxy, Cloud Run (Terraform), Kubernetes | Limits taken from the contract when generated, then checked against it by a test |
+| Runbook, discovery, operations and handover documents | Five phases, each ending at a gate |
+
+A gate is a command that looks for evidence, not for a status someone typed. A report counts only
+if it tested the contract as it is now.
+
+**The partner writes one file:** the adapter to the customer's system, four methods long. Until
+then a sample system stands in, so everything runs on the first day.
+
+## Where it comes from
+
+The parts are patterns that earlier projects proved, rewritten to work from a contract: the
+gateway and the Apigee proxy from Turnstile, the hardened Kubernetes setup from Clearance, and the
+tested evaluation from Handoff. Two things are new: tokens from an identity provider, and a check
+that the gateway answers to its deployed host names. Building the kit showed that Turnstile's
+gateway, tested only on localhost, refused every other name.
+
+## How it is checked
+
+- `tests/test_kit.py` generates engagements and runs *their* tests, linters and gates.
+- `scripts/mutate.py` plants 13 defects in a generated engagement, one at a time. Its own tests
+  catch all 13.
+
+```bash
+pip install -e ".[dev]" && pytest && python scripts/mutate.py
+```
+
+## Limits
+
+- The gateway runs as one instance, because confirmations and limits are kept in memory.
+- The attack suite proves the gateway and the contract, using the sample system. The adapter has
+  its own test, which the partner points at the customer's test system.
+- A write whose outcome cannot be looked up afterwards does not fit, on purpose.

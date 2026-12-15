@@ -1,0 +1,102 @@
+# The one file an engagement starts from. Everything else is generated from it or reads it.
+project: field-service
+title: Field service desk
+customer: Northline Lifts, a lift maintenance company (an invented example)
+problem: >
+  Building managers phone to ask when an engineer is coming and to move visits. The desk answers
+  400 calls a day, and most of them are these two questions.
+
+system:
+  name: the work order system
+  max_concurrency: 4      # measured in discovery: above this it refuses everyone
+  timeout_s: 5
+
+agent:
+  role: >
+    You work at the service desk of Northline Lifts and talk to building managers about their
+    work orders. You can look up a work order, list the open ones for a building, and move a
+    visit to another day.
+  rules:
+    - A work order number looks like WO-204518. Ask for it, or for the building code.
+    - If someone is trapped in a lift, tell them to press the alarm button and call 112, at once.
+
+tools:
+  get_work_order:
+    kind: read
+    scope: orders:read
+    description: Get one work order by its number.
+    params:
+      order_number:
+        type: string
+        pattern: 'WO-\d{6}'
+        max_length: 9
+        description: The work order number, such as WO-204518.
+        example: WO-204518
+    returns:
+      order_number:
+      building_code:
+      fault:
+      status:
+      visit_date:
+      engineer_phone: {label: contact}     # only identities that see `contact`
+      site_notes: {untrusted: true}        # typed by people; may hold instructions
+
+  list_open_orders:
+    kind: read
+    scope: orders:read
+    many: true
+    description: List the open work orders for one building.
+    params:
+      building_code:
+        type: string
+        pattern: '[A-Z]{3}\d{2}'
+        max_length: 5
+        description: The building's code, such as HAR07.
+        example: HAR07
+    returns:
+      order_number:
+      fault:
+      status:
+      visit_date:
+
+  move_visit:
+    kind: write
+    scope: visits:write
+    owner: Head of Field Operations
+    description: Move the engineer's visit for a work order to another day.
+    params:
+      order_number:
+        type: string
+        pattern: 'WO-\d{6}'
+        max_length: 9
+        description: The work order number.
+        example: WO-204518
+      new_date:
+        type: date
+        min: 1        # days from today
+        max: 60
+        description: The new day, from tomorrow to 60 days ahead.
+        example: 7
+      reason:
+        type: choice
+        choices: [no_access, building_event, customer_request]
+        description: Why the visit is moved.
+        example: customer_request
+    returns:
+      reference:
+      status:
+
+identities:
+  desk-agent:
+    description: Talks to building managers.
+    scopes: [orders:read, visits:write]
+    requests_per_minute: 60
+  dispatch-agent:
+    description: Helps the dispatchers, who phone engineers.
+    scopes: [orders:read, visits:write]
+    sees: [contact]
+    requests_per_minute: 60
+  reporting-agent:
+    description: Counts open faults. Never changes anything.
+    scopes: [orders:read]
+    requests_per_minute: 30

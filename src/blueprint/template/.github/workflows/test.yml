@@ -1,0 +1,72 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+      - name: Attacks and ordinary use, over HTTP
+        run: "[[project]] attacks"
+      - name: The scenarios can be trusted
+        run: "[[project]] scenarios"
+
+  apigee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npx --yes apigeelint@2 -s apigee/apiproxy -f table.js --profile apigeex
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false && terraform validate
+
+  kubernetes:
+    # The image on a real cluster: an agent pod gets an answer, and any other pod cannot connect.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install . && docker build -t [[project]]:dev .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: engagement
+      - name: Deploy with a token made for this run
+        run: |
+          kind load docker-image [[project]]:dev --name engagement
+          [[project]] token [[first_identity]] > tokens.json 2> token.txt
+          kubectl apply -f k8s/base/namespace.yaml
+          kubectl -n [[project]] create secret generic token-hashes --from-file=tokens.json
+          kubectl apply -k k8s/overlays/kind
+          kubectl -n [[project]] rollout status deployment/[[project]] --timeout=180s
+      - name: An agent pod is served; a pod without the label is not
+        run: |
+          TOKEN=$(sed 's/.*: //' token.txt)
+          bash scripts/cluster_probe.sh "$TOKEN"
+      - if: failure()
+        run: |
+          kubectl -n [[project]] get all -o wide || true
+          kubectl -n [[project]] logs deployment/[[project]] || true
+          kubectl -n [[project]] describe pods || true

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TargetEndpoint name="default">
+  <Description>The gateway on Cloud Run, reached privately: the service accepts traffic only from the internal load balancer, so the agent's own Authorization header passes through untouched to the gateway, which verifies it.</Description>
+  <PreFlow name="PreFlow">
+    <Request/>
+    <Response/>
+  </PreFlow>
+  <Flows/>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response/>
+  </PostFlow>
+  <HTTPTargetConnection>
+    <Properties>
+      <Property name="io.timeout.millis">30000</Property>
+    </Properties>
+    <!-- Target server "[[project]]-gateway", with its TLS settings, is defined per environment
+         (apigee/environments/*/targetservers.json), so one bundle deploys to every stage. -->
+    <LoadBalancer>
+      <Server name="[[project]]-gateway"/>
+    </LoadBalancer>
+    <Path>/mcp</Path>
+  </HTTPTargetConnection>
+</TargetEndpoint>

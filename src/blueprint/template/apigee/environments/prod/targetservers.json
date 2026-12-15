@@ -1,0 +1,18 @@
+[
+ {
+  "name": "[[project]]-gateway",
+  "host": "REPLACE_ME.prod.internal",
+  "port": 443,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+   "enabled": true,
+   "enforce": true,
+   "ignoreValidationErrors": false,
+   "protocols": [
+    "TLSv1.2",
+    "TLSv1.3"
+   ]
+  }
+ }
+]

@@ -1,0 +1,27 @@
+# GKE. Create the secrets token-hashes and system-credential from Secret Manager at deploy
+# time; they are never kept in this repository.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: [[project]]
+resources:
+  - ../../base
+images:
+  - name: gateway
+    newName: us-central1-docker.pkg.dev/REPLACE_ME/[[project]]/gateway
+    newTag: "0.1.0"
+patches:
+  - target: {kind: Deployment, name: [[project]]}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: SYSTEM_URL, value: "https://REPLACE_ME"}
+  # The customer's system, and nothing else. REPLACE_ME with its address range.
+  - target: {kind: NetworkPolicy, name: agents-only}
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          to:
+            - ipBlock: {cidr: 192.0.2.0/24}  # REPLACE_ME
+          ports:
+            - {port: 443, protocol: TCP}
