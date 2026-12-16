@@ -1,0 +1,92 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  kit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+        shell: bash
+      - run: pytest -q
+
+  planted-faults:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: python scripts/mutate.py
+
+  # What the kit generates, put through the tools a customer's team would use. The second name has
+  # 30 characters, the longest the contract allows: cloud resources have limits of their own.
+  generated:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [field-service, regional-claims-desk-northwest]
+    env:
+      PROJECT: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate
+        run: |
+          pip install .
+          blueprint start contract
+          sed -i "s/field-service/$PROJECT/g" contract/contract.yaml
+          blueprint new contract out
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Apigee proxy
+        working-directory: out
+        run: npx --yes apigeelint@2 -s apigee/apiproxy -f table.js --profile apigeex
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform (never applied)
+        working-directory: out/infra
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Image
+        working-directory: out
+        run: |
+          pip install .
+          docker build -t "$PROJECT:dev" .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: engagement
+      - name: Deploy with a token made for this run
+        working-directory: out
+        run: |
+          kind load docker-image "$PROJECT:dev" --name engagement
+          "$PROJECT" token desk-agent > tokens.json 2> token.txt
+          kubectl apply -f k8s/base/namespace.yaml
+          kubectl -n "$PROJECT" create secret generic token-hashes --from-file=tokens.json
+          kubectl apply -k k8s/overlays/kind
+          kubectl -n "$PROJECT" rollout status "deployment/$PROJECT" --timeout=180s
+      - name: An agent pod is served; a pod without the label is not
+        working-directory: out
+        run: bash scripts/cluster_probe.sh "$(sed 's/.*: //' token.txt)"
+      - if: failure()
+        run: |
+          kubectl -n "$PROJECT" get all -o wide || true
+          kubectl -n "$PROJECT" logs "deployment/$PROJECT" || true
+          kubectl -n "$PROJECT" describe pods || true

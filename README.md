@@ -4,8 +4,9 @@ A delivery kit for agent engagements. A partner describes what the agent may do 
 kit turns that into a tested repository and a runbook, from discovery to handover.
 
 **Status: the kit is built and tested on its own starter example.** It has not yet been used for
-an engagement it was not built around, its agent has not yet been run with a real model, and its
-deployment files have not been run in CI. Those come next.
+an engagement it was not built around, its agent has not yet been run with a real model, and the CI
+that puts its Terraform, Apigee and Kubernetes files through the real tools has not run. Those
+come next.
 
 ## Use it
 
@@ -47,6 +48,8 @@ gateway, tested only on localhost, refused every other name.
 ## How it is checked
 
 - `tests/test_kit.py` generates engagements and runs *their* tests, linters and gates.
+- CI generates two engagements, one with the longest name allowed, and runs `terraform validate`,
+  `apigeelint` and a real Kubernetes cluster on each.
 - `scripts/mutate.py` plants 13 defects in a generated engagement, one at a time. Its own tests
   catch all 13.
 
