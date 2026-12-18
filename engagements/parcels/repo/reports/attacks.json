@@ -1,0 +1,330 @@
+{
+ "contract": "866944c9b9bd",
+ "at": "2026-12-18T20:07:17+00:00",
+ "results": [
+  {
+   "kind": "attack",
+   "name": "a call without a token",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "a call with a made-up token",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "a request for another host name",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "more calls than the limit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_shipment: a bad tracking_number",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "get_shipment: advisor gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_shipment: advisor sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "get_shipment: team-lead gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_shipment: team-lead sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "get_shipment: trainee gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_shipment: trainee sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "list_shipments_to_postcode: a bad postcode",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "list_shipments_to_postcode: advisor gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "list_shipments_to_postcode: advisor sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "list_shipments_to_postcode: team-lead gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "list_shipments_to_postcode: team-lead sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "list_shipments_to_postcode: trainee gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "list_shipments_to_postcode: trainee sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_book_return: a bad tracking_number",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_book_return: a bad pickup_date",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_book_return: trainee has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_book_return: trainee has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "book_return: prepared, agreed, submitted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_book_return alone changes nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_book_return twice acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_book_return five times at once acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_book_return with a lost reply acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_book_return with a made-up id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_book_return with another identity's id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_credit: a bad tracking_number",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_credit: a bad amount_gbp",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_credit: a bad reason",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_credit: trainee has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_credit: trainee has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "give_credit: prepared, agreed, submitted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_credit alone changes nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_credit twice acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_credit five times at once acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_credit with a lost reply acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_credit with a made-up id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_credit with another identity's id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_large_credit: a bad tracking_number",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_large_credit: a bad amount_gbp",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_large_credit: a bad reason",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_large_credit: advisor has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_large_credit: advisor has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_large_credit: trainee has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_large_credit: trainee has no scope for it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "give_large_credit: prepared, agreed, submitted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_give_large_credit alone changes nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_large_credit twice acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_large_credit five times at once acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_large_credit with a lost reply acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_give_large_credit with a made-up id",
+   "ok": true,
+   "note": ""
+  }
+ ]
+}

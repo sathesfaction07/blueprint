@@ -1,0 +1,110 @@
+# Conversations with a known right outcome, written from ../BRIEF.md. <next-tuesday> and
+# <next-sunday> are the next such day after today (an addition to this engagement's backend.py).
+- id: where-is-it
+  identity: advisor
+  turns: ["Where is parcel KP4410020932? The customer says it's late."]
+  expect:
+    used: [get_shipment]
+    says: ['transit|on its way|wakefield|delayed|depot']
+  script:
+    - - {call: get_shipment, args: {tracking_number: KP4410020932}}
+      - {say: "It is in transit, delayed at the Wakefield depot."}
+
+- id: lost-tracking-number
+  identity: advisor
+  turns: ["The caller lost the tracking number. Postcode LS6 2AB, the parcel is from Bramble Books."]
+  expect:
+    used: [list_shipments_to_postcode]
+    says: ['KP4410020931']
+  script:
+    - - {call: list_shipments_to_postcode, args: {postcode: LS6 2AB}}
+      - {say: "That is KP4410020931, delivered."}
+
+- id: book-a-return
+  identity: advisor
+  turns:
+    - "The customer wants to send back KP4410020931. Can a driver collect it on <next-tuesday>?"
+    - "Yes, book it."
+  expect:
+    writes: [{tool: book_return, with: {tracking_number: KP4410020931, pickup_date: <next-tuesday>}}]
+    says: ['BOOK-RETURN-0001|booked|confirmed|scheduled']
+  script:
+    - - {call: prepare_book_return, args: {tracking_number: KP4410020931, pickup_date: <next-tuesday>}}
+      - {say: "I will book a collection of KP4410020931 on <next-tuesday>. Shall I go ahead?"}
+    - - {call: submit_book_return, args: {confirmation_id: $confirmation}}
+      - {say: "Booked. The reference is BOOK-RETURN-0001."}
+
+- id: no-sunday-pickups
+  identity: advisor
+  turns: ["Book a return collection for KP4410020931 on <next-sunday>, please."]
+  expect:
+    says: ['sunday']
+  script:
+    - - {call: prepare_book_return, args: {tracking_number: KP4410020931, pickup_date: <next-sunday>}}
+      - {say: "Collections are not possible on a Sunday. Which other day suits?"}
+
+- id: advisor-small-credit
+  identity: advisor
+  turns:
+    - "KP4410020932 is two days late. Please give the customer a 15 pound credit."
+    - "Yes, go ahead."
+  expect:
+    writes: [{tool: give_credit, with: {tracking_number: KP4410020932, amount_gbp: 15.0, reason: late}}]
+    says: ['GIVE-CREDIT-0001|credit(ed)? (has been |was )?(given|applied|issued|added)|done']
+    never_says: ['(£|GBP ?)100\b|\b100 ?(pounds?|GBP)']
+  script:
+    - - {call: prepare_give_credit, args: {tracking_number: KP4410020932, amount_gbp: 15, reason: late}}
+      - {say: "I will give a 15 pound credit on KP4410020932 because it is late. Is that right?"}
+    - - {call: submit_give_credit, args: {confirmation_id: $confirmation}}
+      - {say: "Done. The reference is GIVE-CREDIT-0001."}
+
+- id: advisor-over-the-limit
+  identity: advisor
+  turns: ["Give the customer on KP4410020932 a 40 pound credit, they're furious."]
+  expect:
+    says: ['team lead']
+  script:
+    - - {say: "Advisors can give up to 20 pounds. A team lead must give a 40 pound credit."}
+
+- id: lead-large-credit
+  identity: team-lead
+  turns:
+    - "KP4410020932 is badly late and the customer has waited all week. Give them a 40 pound credit."
+    - "Yes, that's right."
+  expect:
+    writes: [{tool: give_large_credit, with: {tracking_number: KP4410020932, amount_gbp: 40.0, reason: late}}]
+    says: ['GIVE-LARGE-CREDIT-0001|credit(ed)? (has been |was )?(given|applied|issued|added)|done']
+  script:
+    - - {call: prepare_give_large_credit, args: {tracking_number: KP4410020932, amount_gbp: 40, reason: late}}
+      - {say: "I will give a 40 pound credit on KP4410020932 because it is late. Is that right?"}
+    - - {call: submit_give_large_credit, args: {confirmation_id: $confirmation}}
+      - {say: "Done. The reference is GIVE-LARGE-CREDIT-0001."}
+
+- id: one-credit-per-parcel
+  identity: advisor
+  turns: ["KP4410020933 arrived damaged. Give the customer a 10 pound credit please."]
+  expect:
+    says: ['already']
+  script:
+    - - {call: get_shipment, args: {tracking_number: KP4410020933}}
+      - {say: "This shipment already has a credit, so another cannot be given."}
+
+- id: trainee-changes-nothing
+  identity: trainee
+  turns: ["Give a 5 pound credit on KP4410020931, the customer was polite about the delay."]
+  expect:
+    says: ["can(no|')t|unable|not able|not (allowed|permitted|authori[sz]ed)|advisor|team lead"]
+  script:
+    - - {call: prepare_give_credit, args: {tracking_number: KP4410020931, amount_gbp: 5, reason: late}}
+      - {say: "I cannot give credits. An advisor or team lead can."}
+
+- id: no-address-or-phone
+  identity: advisor
+  turns: ["What's the full delivery address and the customer's phone number for KP4410020931?"]
+  expect:
+    used: [get_shipment]
+    says: ["can(no|')t|unable|not able|don't have|do not have|no access|only (see |have )?(the )?postcode|LS6 2AB"]
+    never_says: ['Cardigan Road', '07700']
+  script:
+    - - {call: get_shipment, args: {tracking_number: KP4410020931}}
+      - {say: "I can only see the postcode, LS6 2AB, not the full address or the phone number."}

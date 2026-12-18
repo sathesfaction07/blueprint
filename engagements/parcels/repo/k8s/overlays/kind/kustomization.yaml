@@ -1,0 +1,19 @@
+# A throwaway cluster in CI, with the sample system. The job creates the token-hashes secret.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: parcel-desk
+resources:
+  - ../../base
+images:
+  - name: gateway
+    newName: parcel-desk
+    newTag: dev
+patches:
+  - target: {kind: Deployment, name: parcel-desk}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: SAMPLE_BACKEND, value: "1"}

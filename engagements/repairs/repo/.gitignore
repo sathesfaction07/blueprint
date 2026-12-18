@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.terraform/
+*.tfstate*
+tokens.json
+token.txt

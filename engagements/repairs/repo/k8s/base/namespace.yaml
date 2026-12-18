@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: repairs-line
+  labels:
+    # Kubernetes refuses any pod here that runs as root or keeps Linux capabilities.
+    pod-security.kubernetes.io/enforce: restricted

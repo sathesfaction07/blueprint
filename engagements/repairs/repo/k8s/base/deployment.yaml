@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: repairs-line
+spec:
+  # One replica: confirmations, rate limits and the concurrency cap are kept in its memory.
+  replicas: 1
+  strategy:
+    type: Recreate  # never two at once, for the same reason; a rollout is a short outage
+  selector:
+    matchLabels:
+      app: repairs-line
+  template:
+    metadata:
+      labels:
+        app: repairs-line
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: gateway
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: RESOURCE_URL
+              value: http://repairs-line.repairs-line.svc:8080/mcp
+            - name: TOKENS_FILE
+              value: /secrets/tokens.json
+            - name: ALLOWED_HOSTS
+              value: "repairs-line:8080"
+            - name: SYSTEM_CREDENTIAL
+              valueFrom:
+                secretKeyRef: {name: system-credential, key: credential, optional: true}
+          volumeMounts:
+            - {name: tokens, mountPath: /secrets, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+          readinessProbe:
+            # Probes call the pod by its address, which is not an allowed host name; /healthz
+            # is outside the check.
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tokens
+          secret:
+            secretName: token-hashes
+        - name: tmp
+          emptyDir: {}

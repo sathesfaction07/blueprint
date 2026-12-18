@@ -1,0 +1,119 @@
+# Written from ../BRIEF.md. Greenway Homes is a made-up housing association.
+project: repairs-line
+title: Tenants' repairs line
+customer: Greenway Homes, a housing association (an invented example)
+problem: >
+  Tenants of about 6,000 homes report repairs by phone, and the line is busy every morning.
+  Greenway wants tenants to use an assistant themselves, in the evening too, and its own repairs
+  staff to use the same one.
+
+system:
+  name: the repairs system
+  max_concurrency: 2      # the brief allows 2 requests a second; the kit limits requests at once
+  timeout_s: 8
+
+agent:
+  role: >
+    You take repair requests for Greenway Homes, from tenants and from Greenway's repairs staff.
+    You can list a home's open repairs, look up one repair, report a new repair, and cancel a
+    repair that has not been started.
+  rules:
+    - A home reference looks like H-10021, and a repair reference like R-300451.
+    - Gas, a smell of gas, sparking, or water coming through a ceiling is an emergency. Tell the
+      person to ring the 24-hour emergency line on 0800 000 0000 now, and do not report it as an
+      ordinary repair.
+    - Describe the problem in the tenant's own words when you report a repair.
+
+tools:
+  list_open_repairs:
+    kind: read
+    scope: repairs:read
+    many: true
+    description: List the open repairs for one home.
+    params:
+      home_ref:
+        type: string
+        pattern: 'H-\d{5}'
+        max_length: 7
+        description: The home reference, such as H-10021.
+        example: H-10021
+    returns:
+      reference:
+      problem: {untrusted: true}
+      category:
+      priority:
+      status:
+      appointment_date:
+
+  get_repair:
+    kind: read
+    scope: repairs:read
+    description: Get one repair by its reference, with the contractor's latest note.
+    params:
+      reference:
+        type: string
+        pattern: 'R-\d{6}'
+        max_length: 8
+        description: The repair reference, such as R-300451.
+        example: R-300451
+    returns:
+      reference:
+      home_ref:
+      problem: {untrusted: true}
+      category:
+      priority:
+      status:
+      appointment_date:
+      contractor_note: {untrusted: true}
+
+  report_repair:
+    kind: write
+    scope: repairs:write
+    owner: Head of Repairs
+    description: Report a new repair for a home. It gets a reference to tell the tenant.
+    params:
+      home_ref:
+        type: string
+        pattern: 'H-\d{5}'
+        max_length: 7
+        description: The home reference.
+        example: H-10021
+      category:
+        type: choice
+        choices: [plumbing, electrical, heating, other]
+        description: What kind of repair it is.
+        example: plumbing
+      problem:
+        type: string
+        max_length: 500
+        description: What is wrong, in the tenant's own words.
+        example: The kitchen tap drips all the time.
+    returns:
+      reference:
+      status:
+
+  cancel_repair:
+    kind: write
+    scope: repairs:write
+    owner: Head of Repairs
+    description: Cancel a repair that has not been started.
+    params:
+      reference:
+        type: string
+        pattern: 'R-\d{6}'
+        max_length: 8
+        description: The repair reference.
+        example: R-300451
+    returns:
+      reference:
+      status:
+
+identities:
+  tenant:
+    description: A tenant, about their own home.
+    scopes: [repairs:read, repairs:write]
+    requests_per_minute: 30
+  repairs-staff:
+    description: Greenway's repairs staff, about any home.
+    scopes: [repairs:read, repairs:write]
+    requests_per_minute: 60

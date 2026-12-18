@@ -1,0 +1,156 @@
+# Written from ../BRIEF.md. Kestrel Parcels is a made-up courier.
+project: parcel-desk
+title: Returns and goodwill desk
+customer: Kestrel Parcels, a courier (an invented example)
+problem: >
+  Forty contact-centre staff handle calls about missing, damaged and returned parcels, working in
+  four screens at once. Most of each call is looking up a parcel, booking a return pickup, or
+  giving a small goodwill credit.
+
+system:
+  name: the courier's shipment system
+  max_concurrency: 5      # the brief allows 5 requests a second; the kit limits requests at once
+  timeout_s: 5
+
+agent:
+  role: >
+    You help the contact-centre staff of Kestrel Parcels during calls with customers. You can
+    look up a parcel, find recent parcels to a postcode, book a return pickup, and give a
+    goodwill credit.
+  rules:
+    - A tracking number looks like KP1234567890. If the caller has lost it, ask for the
+      delivery postcode.
+    - Advisors give credits with give_credit, up to 20 pounds. Team leads give credits with
+      give_large_credit, up to 100 pounds. If an advisor needs more, say a team lead must do it.
+    - Return pickups are not possible on Sundays.
+
+tools:
+  get_shipment:
+    kind: read
+    scope: shipments:read
+    description: Get one shipment by its tracking number.
+    params:
+      tracking_number:
+        type: string
+        pattern: 'KP\d{10}'
+        max_length: 12
+        description: The tracking number, such as KP4410020931.
+        example: KP4410020931
+    returns:
+      tracking_number:
+      status:
+      last_scan:
+      promised_date:
+      sender_name:
+      delivery_postcode:
+      credit_given:
+      driver_note: {untrusted: true}
+      customer_instructions: {untrusted: true}
+
+  list_shipments_to_postcode:
+    kind: read
+    scope: shipments:read
+    many: true
+    description: List the last ten shipments to one delivery postcode, newest first.
+    params:
+      postcode:
+        type: string
+        pattern: '[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}'
+        max_length: 8
+        description: A UK postcode in capitals, such as LS6 2AB.
+        example: LS6 2AB
+    returns:
+      tracking_number:
+      status:
+      promised_date:
+      sender_name:
+
+  book_return:
+    kind: write
+    scope: returns:write
+    owner: Head of Customer Operations
+    description: Book a driver to collect a delivered parcel that the customer is sending back.
+    params:
+      tracking_number:
+        type: string
+        pattern: 'KP\d{10}'
+        max_length: 12
+        description: The tracking number of the delivered parcel.
+        example: KP4410020931
+      pickup_date:
+        type: date
+        min: 1
+        max: 14
+        description: The collection day, from tomorrow to 14 days ahead, not a Sunday.
+        example: 2
+    returns:
+      reference:
+      status:
+
+  give_credit:
+    kind: write
+    scope: credits:advisor
+    owner: Head of Customer Operations
+    description: Give the customer a goodwill credit on one shipment, up to 20 pounds.
+    params:
+      tracking_number:
+        type: string
+        pattern: 'KP\d{10}'
+        max_length: 12
+        description: The tracking number.
+        example: KP4410020931
+      amount_gbp:
+        type: number
+        min: 1
+        max: 20
+        description: The credit in pounds, from 1 to 20.
+        example: 10
+      reason:
+        type: choice
+        choices: [late, damaged, lost, other]
+        description: Why the credit is given.
+        example: late
+    returns:
+      reference:
+      status:
+
+  give_large_credit:
+    kind: write
+    scope: credits:lead
+    owner: Head of Customer Operations
+    description: Give the customer a goodwill credit on one shipment, up to 100 pounds. Team leads only.
+    params:
+      tracking_number:
+        type: string
+        pattern: 'KP\d{10}'
+        max_length: 12
+        description: The tracking number.
+        example: KP4410020932
+      amount_gbp:
+        type: number
+        min: 1
+        max: 100
+        description: The credit in pounds, from 1 to 100.
+        example: 50
+      reason:
+        type: choice
+        choices: [late, damaged, lost, other]
+        description: Why the credit is given.
+        example: damaged
+    returns:
+      reference:
+      status:
+
+identities:
+  advisor:
+    description: A contact-centre advisor.
+    scopes: [shipments:read, returns:write, credits:advisor]
+    requests_per_minute: 60
+  team-lead:
+    description: A team lead, who may give larger credits.
+    scopes: [shipments:read, returns:write, credits:advisor, credits:lead]
+    requests_per_minute: 60
+  trainee:
+    description: Looks things up while learning. Changes nothing.
+    scopes: [shipments:read]
+    requests_per_minute: 30

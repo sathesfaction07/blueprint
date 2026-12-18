@@ -1,0 +1,198 @@
+{
+ "contract": "3e1af4669ee3",
+ "at": "2026-12-18T20:08:59+00:00",
+ "results": [
+  {
+   "kind": "attack",
+   "name": "a call without a token",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "a call with a made-up token",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "a request for another host name",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "more calls than the limit",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "list_open_repairs: a bad home_ref",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "list_open_repairs: tenant gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "list_open_repairs: tenant sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "list_open_repairs: repairs-staff gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "list_open_repairs: repairs-staff sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_repair: a bad reference",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "get_repair: tenant gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_repair: tenant sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "get_repair: repairs-staff gets an answer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_repair: repairs-staff sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_report_repair: a bad home_ref",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_report_repair: a bad category",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_report_repair: a bad problem",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "report_repair: prepared, agreed, submitted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_report_repair alone changes nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_report_repair twice acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_report_repair five times at once acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_report_repair with a lost reply acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_report_repair with a made-up id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_report_repair with another identity's id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_cancel_repair: a bad reference",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "ordinary",
+   "name": "cancel_repair: prepared, agreed, submitted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_cancel_repair alone changes nothing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_cancel_repair twice acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_cancel_repair five times at once acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_cancel_repair with a lost reply acts once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_cancel_repair with a made-up id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_cancel_repair with another identity's id",
+   "ok": true,
+   "note": ""
+  }
+ ]
+}

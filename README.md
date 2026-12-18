@@ -4,8 +4,9 @@ A delivery kit for agent engagements. A partner describes what the agent may do 
 kit turns that into a tested repository and a runbook, from discovery to handover.
 
 **Status: the kit is built and tested on its own starter example.** Its agent has been run with a
-real model on that example (below). It has not yet been used for an engagement it was not built
-around, and it has not been deployed to a real cluster. Its generated Terraform passes `terraform validate` and its
+real model on that example (below). Two engagements it was not built around showed eight things
+it does not yet handle, one of them a security gap; see [engagements/NOTES.md](engagements/NOTES.md).
+It has not been deployed to a real cluster. Its generated Terraform passes `terraform validate` and its
 Apigee proxy passes `apigeelint` with no warnings, checked by hand for two project names; CI repeats
 both and adds a Kubernetes cluster, but has not run yet.
 
