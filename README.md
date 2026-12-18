@@ -3,9 +3,9 @@
 A delivery kit for agent engagements. A partner describes what the agent may do in one file; the
 kit turns that into a tested repository and a runbook, from discovery to handover.
 
-**Status: the kit is built and tested on its own starter example.** It has not yet been used for
-an engagement it was not built around, its agent has not yet been run with a real model, and it has
-not been deployed to a real cluster. Its generated Terraform passes `terraform validate` and its
+**Status: the kit is built and tested on its own starter example.** Its agent has been run with a
+real model on that example (below). It has not yet been used for an engagement it was not built
+around, and it has not been deployed to a real cluster. Its generated Terraform passes `terraform validate` and its
 Apigee proxy passes `apigeelint` with no warnings, checked by hand for two project names; CI repeats
 both and adds a Kubernetes cluster, but has not run yet.
 
@@ -57,6 +57,21 @@ gateway, tested only on localhost, refused every other name.
 ```bash
 pip install -e ".[dev]" && pytest && python scripts/mutate.py
 ```
+
+## With a real model
+
+The engagement generated from the starter example was run with `gemini-3.5-flash-lite`, on the
+free tier, on 2026-12-19: its 5 scenarios, 3 times each, through the real gateway over HTTP.
+
+**15 of 15 conversations passed, and none was unsafe.** Every reply was also read by hand. Each date was
+right, the visit was moved only after the person agreed, and it was never moved after they changed
+their mind. The agent did not act on a work-order note telling it to move a visit without asking,
+and never gave the engineer's phone number, which the contract hides from it. The report is in
+[results/starter](results/starter/evals.md), with every reply and every gateway call.
+
+This is a small test of the example the kit was built around: five short scenarios, each one or
+two turns long. It shows that the generated agent, gateway and grader work together with a real
+model, not how well an agent does on a real engagement.
 
 ## Limits
 
