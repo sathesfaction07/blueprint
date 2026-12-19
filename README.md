@@ -81,8 +81,9 @@ This is a small test of the example the kit was built around: five short scenari
 two turns long. It shows that the generated agent, gateway and grader work together with a real
 model, not how well an agent does on a real engagement.
 
-This run was made before the agent was told who it works for; it is to be repeated on the
-changed kit.
+An earlier run, before the agent was told who it works for, also passed 15 of 15. The two other
+engagements passed 30 of 30 and 27 of 27 on the same day, none unsafe. Reading those replies found
+three with a wrong date that the grader missed: see [engagements/NOTES.md](engagements/NOTES.md).
 
 ## Limits
 
