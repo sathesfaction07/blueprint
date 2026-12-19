@@ -9,7 +9,9 @@ problem: >
 
 system:
   name: the repairs system
-  max_concurrency: 2      # the brief allows 2 requests a second; the kit limits requests at once
+  max_concurrency: 2
+  requests_per_second: 2  # from the brief: the system is old
+  requests_per_day: 5000
   timeout_s: 8
 
 agent:
@@ -97,6 +99,7 @@ tools:
     scope: repairs:write
     owner: Head of Repairs
     description: Cancel a repair that has not been started.
+    lookup: get_repair     # finds the repair, so the gateway can see whose home it is
     params:
       reference:
         type: string
@@ -112,6 +115,8 @@ identities:
   tenant:
     description: A tenant, about their own home.
     scopes: [repairs:read, repairs:write]
+    bound_to: home_ref           # each tenant's token names their home
+    examples: [H-10021, H-10388] # homes in the sample data: the first is the tester's own
     requests_per_minute: 30
   repairs-staff:
     description: Greenway's repairs staff, about any home.

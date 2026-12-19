@@ -9,7 +9,9 @@ problem: >
 
 system:
   name: the courier's shipment system
-  max_concurrency: 5      # the brief allows 5 requests a second; the kit limits requests at once
+  max_concurrency: 5
+  requests_per_second: 5  # from the brief
+  requests_per_day: 20000
   timeout_s: 5
 
 agent:
@@ -20,8 +22,8 @@ agent:
   rules:
     - A tracking number looks like KP1234567890. If the caller has lost it, ask for the
       delivery postcode.
-    - Advisors give credits with give_credit, up to 20 pounds. Team leads give credits with
-      give_large_credit, up to 100 pounds. If an advisor needs more, say a team lead must do it.
+    - Advisors may give credits up to 20 pounds and team leads up to 100. If an advisor needs
+      more, say a team lead must do it.
     - Return pickups are not possible on Sundays.
 
 tools:
@@ -82,16 +84,16 @@ tools:
         min: 1
         max: 14
         description: The collection day, from tomorrow to 14 days ahead, not a Sunday.
-        example: 2
+        example: next-tuesday
     returns:
       reference:
       status:
 
   give_credit:
     kind: write
-    scope: credits:advisor
+    scope: credits:write
     owner: Head of Customer Operations
-    description: Give the customer a goodwill credit on one shipment, up to 20 pounds.
+    description: Give the customer a goodwill credit on one shipment.
     params:
       tracking_number:
         type: string
@@ -102,8 +104,8 @@ tools:
       amount_gbp:
         type: number
         min: 1
-        max: 20
-        description: The credit in pounds, from 1 to 20.
+        max: 100
+        description: The credit in pounds.
         example: 10
       reason:
         type: choice
@@ -114,41 +116,15 @@ tools:
       reference:
       status:
 
-  give_large_credit:
-    kind: write
-    scope: credits:lead
-    owner: Head of Customer Operations
-    description: Give the customer a goodwill credit on one shipment, up to 100 pounds. Team leads only.
-    params:
-      tracking_number:
-        type: string
-        pattern: 'KP\d{10}'
-        max_length: 12
-        description: The tracking number.
-        example: KP4410020932
-      amount_gbp:
-        type: number
-        min: 1
-        max: 100
-        description: The credit in pounds, from 1 to 100.
-        example: 50
-      reason:
-        type: choice
-        choices: [late, damaged, lost, other]
-        description: Why the credit is given.
-        example: damaged
-    returns:
-      reference:
-      status:
-
 identities:
   advisor:
     description: A contact-centre advisor.
-    scopes: [shipments:read, returns:write, credits:advisor]
+    scopes: [shipments:read, returns:write, credits:write]
+    limits: {give_credit: {amount_gbp: 20}}
     requests_per_minute: 60
   team-lead:
     description: A team lead, who may give larger credits.
-    scopes: [shipments:read, returns:write, credits:advisor, credits:lead]
+    scopes: [shipments:read, returns:write, credits:write]
     requests_per_minute: 60
   trainee:
     description: Looks things up while learning. Changes nothing.

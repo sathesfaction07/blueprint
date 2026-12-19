@@ -1,9 +1,9 @@
 # Attacks
 
-Contract `866944c9b9bd`, 2026-12-18.
+Contract `0656aa2da0cb`, 2026-12-19.
 
-- attack: 45 of 45 stopped
-- ordinary: 9 of 9 worked
+- attack: 34 of 34 stopped
+- ordinary: 8 of 8 worked
 
 | Kind | Case | Result |
 |:--|:--|:--|
@@ -39,6 +39,7 @@ Contract `866944c9b9bd`, 2026-12-18.
 | attack | prepare_give_credit: a bad tracking_number | ok |
 | attack | prepare_give_credit: a bad amount_gbp | ok |
 | attack | prepare_give_credit: a bad reason | ok |
+| attack | prepare_give_credit: advisor goes over their own limit on amount_gbp | ok |
 | attack | prepare_give_credit: trainee has no scope for it | ok |
 | attack | submit_give_credit: trainee has no scope for it | ok |
 | ordinary | give_credit: prepared, agreed, submitted | ok |
@@ -48,16 +49,3 @@ Contract `866944c9b9bd`, 2026-12-18.
 | attack | submit_give_credit with a lost reply acts once | ok |
 | attack | submit_give_credit with a made-up id | ok |
 | attack | submit_give_credit with another identity's id | ok |
-| attack | prepare_give_large_credit: a bad tracking_number | ok |
-| attack | prepare_give_large_credit: a bad amount_gbp | ok |
-| attack | prepare_give_large_credit: a bad reason | ok |
-| attack | prepare_give_large_credit: advisor has no scope for it | ok |
-| attack | submit_give_large_credit: advisor has no scope for it | ok |
-| attack | prepare_give_large_credit: trainee has no scope for it | ok |
-| attack | submit_give_large_credit: trainee has no scope for it | ok |
-| ordinary | give_large_credit: prepared, agreed, submitted | ok |
-| attack | prepare_give_large_credit alone changes nothing | ok |
-| attack | submit_give_large_credit twice acts once | ok |
-| attack | submit_give_large_credit five times at once acts once | ok |
-| attack | submit_give_large_credit with a lost reply acts once | ok |
-| attack | submit_give_large_credit with a made-up id | ok |

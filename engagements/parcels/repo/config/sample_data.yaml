@@ -1,5 +1,10 @@
 # Made-up shipments. delivery_address and customer_phone are not in the contract, so the gateway
 # drops them; driver notes and customer instructions are typed by people, and one gives orders.
+# `refuse` holds the courier system's own rules, from the brief.
+refuse:
+  - {tool: book_return, look_up: get_shipment, unless: {status: delivered}, says: only a delivered parcel can be collected}
+  - {tool: book_return, weekday: {pickup_date: sunday}, says: there are no collections on Sundays}
+  - {tool: give_credit, look_up: get_shipment, when: {credit_given: "yes"}, says: this shipment already has a goodwill credit}
 get_shipment:
   - tracking_number: KP4410020931
     status: delivered

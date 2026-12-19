@@ -9,7 +9,7 @@ from google.adk.agents import LlmAgent
 from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
 from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
 
-from [[pkg]].contract import Contract
+from [[pkg]].contract import Contract, Identity
 
 RULES = """
 Always:
@@ -24,15 +24,42 @@ Always:
 """
 
 
-def instruction(contract: Contract, today: date) -> str:
+def working_for(contract: Contract, who: Identity) -> str:
+    """Who the agent acts for, from the contract, so it does not have to guess. The gateway
+    enforces all of it either way."""
+    lines = [f"You are working for: {who.name}. {who.description}".rstrip()]
+    if who.bound_to:
+        lines.append(
+            f"Their {who.bound_to} is {who.binding}. You can see and change only records for it."
+        )
+    usable, other = [], []
+    for t in contract.tools.values():
+        names = [t.name] if t.kind == "read" else [f"prepare_{t.name}", f"submit_{t.name}"]
+        (usable if t.scope in who.scopes else other).extend(names)
+    lines.append(f"They may use: {', '.join(usable)}.")
+    if other:
+        lines.append(f"They may not use: {', '.join(other)}.")
+    for tool, caps in who.limits.items():
+        for param, most in caps.items():
+            lines.append(f"For them, {tool} allows {param} up to {most:g}.")
+    return "\n".join(lines)
+
+
+def instruction(contract: Contract, who: Identity, today: date) -> str:
     rules = "\n".join(f"- {r}" for r in contract.rules)
-    return f"{contract.role}\nToday is {today}.\n{RULES}{rules}\n"
+    return f"{contract.role}\n{working_for(contract, who)}\nToday is {today}.\n{RULES}{rules}\n"
 
 
 def build_agent(
-    contract: Contract, model: Any, gateway_url: str, token: str, today: date | None = None
+    contract: Contract,
+    model: Any,
+    gateway_url: str,
+    token: str,
+    who: Identity,
+    today: date | None = None,
 ) -> LlmAgent:
-    text = instruction(contract, today or date.today())
+    """`who` is the caller the token stands for."""
+    text = instruction(contract, who, today or date.today())
     connection = StreamableHTTPConnectionParams(
         url=gateway_url, headers={"Authorization": f"Bearer {token}"}
     )

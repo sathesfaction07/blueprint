@@ -44,6 +44,14 @@ def contract_module() -> ModuleType:
 
 def values(c: Any) -> dict[str, str]:
     fastest = max(i.requests_per_minute for i in c.identities.values())
+    # The edge lets through everything the gateway would accept, with some room, but never more
+    # than the customer's system takes, when discovery found its limits.
+    per_second = max(5, -(-fastest * 3 // 60))
+    per_day = fastest * 60 * 12
+    if c.system.requests_per_second:
+        per_second = min(per_second, c.system.requests_per_second)
+    if c.system.requests_per_day:
+        per_day = min(per_day, c.system.requests_per_day)
     return {
         "project": c.project,
         "pkg": c.pkg,
@@ -56,10 +64,9 @@ def values(c: Any) -> dict[str, str]:
         "max_concurrency": str(c.system.max_concurrency),
         "first_identity": next(iter(c.identities)),
         "kit_version": __version__,
-        # The edge has to let through everything the gateway would accept, with some room.
         "edge_string_length": str(max(200, c.longest_string * 2)),
-        "edge_per_second": str(max(5, -(-fastest * 3 // 60))),
-        "edge_per_day": str(fastest * 60 * 12),
+        "edge_per_second": str(per_second),
+        "edge_per_day": str(per_day),
     }
 
 

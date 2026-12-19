@@ -2,7 +2,11 @@
 
 Scope, rate limit, argument checks, the customer's system, then the fields this identity may
 see, then an audit record. Writes take two calls: `prepare` checks and describes and changes
-nothing; `submit` acts once, on exactly what was prepared, for the identity that prepared it.
+nothing; `submit` acts once, on exactly what was prepared, for the caller that prepared it.
+
+A caller bound to a value, such as a tenant to a home, reaches only records with that value: an
+argument naming another is refused, a record of another is not shown, and a write is checked
+against the record it would change. The model can ask for anything; the gateway decides.
 
 Confirmations and rate limits are kept in memory, so the gateway runs as one instance. The
 deployment files say so, and a test holds them to it.
@@ -68,6 +72,8 @@ class Gateway:
             step, tool = self._tool(public_name)
             if tool.scope not in who.scopes:
                 raise RefusedError("denied", f"{who.name} may not use {public_name}")
+            if who.bound_to and not who.binding:
+                raise RefusedError("denied", f"this token names no {who.bound_to}")
             if not self._within_rate(who):
                 limit = who.requests_per_minute
                 raise RefusedError("rate_limited", f"the limit is {limit} calls a minute")
@@ -103,9 +109,9 @@ class Gateway:
 
     def _within_rate(self, who: Identity) -> bool:
         now, most = self.clock(), float(who.requests_per_minute)
-        tokens, updated = self._buckets.get(who.name, (most, now))
+        tokens, updated = self._buckets.get(who.key, (most, now))
         tokens = min(most, tokens + (now - updated) * most / 60)
-        self._buckets[who.name] = (tokens - 1 if tokens >= 1 else tokens, now)
+        self._buckets[who.key] = (tokens - 1 if tokens >= 1 else tokens, now)
         return tokens >= 1
 
     @staticmethod
@@ -125,9 +131,31 @@ class Gateway:
                 out[f.name] = record[f.name]
         return out | ({"withheld": withheld} if withheld else {})
 
+    @staticmethod
+    def _own(who: Identity, tool: Tool, args: dict[str, Any]) -> dict[str, Any]:
+        """A bound caller's own value: filled in if left out, refused if it is someone else's."""
+        if who.bound_to not in tool.names:
+            return args
+        if str(args.setdefault(who.bound_to, who.binding)) != who.binding:
+            raise RefusedError("denied", f"{who.name} may use only their own {who.bound_to}")
+        return args
+
+    @staticmethod
+    def _mine(who: Identity, tool: Tool, record: dict[str, Any]) -> bool:
+        """Whether a bound caller may see this record. One without the value is shown only when
+        the caller's own value was the question."""
+        if not who.bound_to:
+            return True
+        if who.bound_to not in record:
+            return who.bound_to in tool.names
+        return str(record[who.bound_to]) == who.binding
+
     async def _read(self, who: Identity, tool: Tool, args: dict[str, Any]) -> dict[str, Any]:
-        found = await self.system.read(tool.name, tool.clean(args, self.today()))
-        records = found if isinstance(found, list) else [found]
+        clean = self._own(who, tool, tool.clean(args, self.today(), who))
+        found = await self.system.read(tool.name, clean)
+        records = [
+            r for r in (found if isinstance(found, list) else [found]) if self._mine(who, tool, r)
+        ]
         if not tool.many:
             if not records:
                 raise RefusedError("not_found", "nothing matches")
@@ -141,14 +169,22 @@ class Gateway:
 
     # -- writes ------------------------------------------------------------------------------
     async def _prepare(self, who: Identity, tool: Tool, args: dict[str, Any]) -> dict[str, Any]:
-        clean = tool.clean(args, self.today())
+        clean = self._own(who, tool, tool.clean(args, self.today(), who))
+        if who.bound_to and who.bound_to not in tool.names:
+            seen = self.contract.tools[tool.lookup]
+            found = await self.system.read(
+                seen.name, {k: clean[k] for k in seen.names & set(clean)}
+            )
+            records = found if isinstance(found, list) else [found]
+            if not any(r and self._mine(who, seen, r) for r in records):
+                raise RefusedError("not_found", "nothing matches")
         facts = await self.system.check(tool.name, clean)
         now = self.clock()
         for old, p in list(self._pending.items()):  # forget old ones, unless still in doubt
             if p.expires + 3600 < now and not p.uncertain:
                 del self._pending[old]
         cid = "cf_" + secrets.token_urlsafe(16)
-        self._pending[cid] = Pending(who.name, tool.name, clean, now + CONFIRM_TTL_S)
+        self._pending[cid] = Pending(who.key, tool.name, clean, now + CONFIRM_TTL_S)
         return {
             "confirmation_id": cid,
             "summary": {**self._shape(who, tool, facts), **clean},
@@ -159,7 +195,7 @@ class Gateway:
     async def _submit(self, who: Identity, tool: Tool, args: dict[str, Any]) -> dict[str, Any]:
         cid = args.get("confirmation_id")
         p = self._pending.get(cid) if isinstance(cid, str) else None
-        if p is None or p.tool != tool.name or p.identity != who.name or len(args) != 1:
+        if p is None or p.tool != tool.name or p.identity != who.key or len(args) != 1:
             # One message for all of these: which ids exist is nobody else's business.
             raise RefusedError("invalid", f"unknown confirmation; call prepare_{tool.name} first")
         async with p.lock:  # two submits at once must not both write

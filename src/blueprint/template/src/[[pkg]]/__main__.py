@@ -121,7 +121,8 @@ def token(args: argparse.Namespace) -> int:
     """A new development token. Only its hash belongs in a file."""
     new = secrets.token_urlsafe(32)
     print(f"token (shown once): {new}", file=sys.stderr)
-    print(json.dumps({token_hash(new): args.identity}))
+    entry = {"identity": args.identity, "binding": args.binding} if args.binding else args.identity
+    print(json.dumps({token_hash(new): entry}))
     return 0
 
 
@@ -140,6 +141,7 @@ def main() -> int:
     p.set_defaults(run=gate)
     p = sub.add_parser("token")
     p.add_argument("identity")
+    p.add_argument("--binding", default="", help="for a bound identity: whose token it is")
     p.set_defaults(run=token)
     args = ap.parse_args()
     return args.run(args)

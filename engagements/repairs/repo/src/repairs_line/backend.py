@@ -23,7 +23,7 @@ from typing import Any
 
 import yaml
 
-from repairs_line.contract import Contract
+from repairs_line.contract import NEXT_DAY, WEEKDAYS, Contract, days_ahead
 
 Record = dict[str, Any]
 TROUBLE = ("busy", "unavailable")
@@ -63,10 +63,20 @@ class Backend(ABC):
 
 
 class SampleBackend(Backend):
-    """Records from a YAML file. A read matches on the arguments a record has fields for."""
+    """Records from a YAML file. A read matches on the arguments a record has fields for.
 
-    def __init__(self, data: dict[str, list[Record]]) -> None:
-        self.data = data
+    The file's `refuse` list holds the customer's own rules, so they can be tested before the
+    adapter exists. Each rule names a write `tool` and a `says` message, and refuses when all
+    its conditions hold:
+
+    - `look_up: <read tool>` finds the record whose fields match the arguments; then
+      `when: {field: value}` refuses if they all match, `unless: {field: value}` if any does not.
+    - `weekday: {<date argument>: sunday}` refuses a date on that weekday.
+    """
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self.refusals: list[Record] = data.pop("refuse", None) or []
+        self.data: dict[str, list[Record]] = data
         self.written: list[Record] = []
         self.fail_next: list[BackendError] = []  # raised before the work is done, for tests
         self.lose_next_reply = False  # the write happens, but its reply never arrives
@@ -87,7 +97,32 @@ class SampleBackend(Backend):
 
     async def check(self, tool: str, args: Record) -> Record:
         await self._arrive()
+        for rule in self.refusals:
+            if rule["tool"] == tool and self._applies(rule, args):
+                raise BackendError("conflict", rule["says"])
         return {}
+
+    def _applies(self, rule: Record, args: Record) -> bool:
+        if rule.get("look_up"):
+            record = next(
+                (
+                    r
+                    for r in self.data.get(rule["look_up"], [])
+                    if all(str(r[k]) == str(v) for k, v in args.items() if k in r)
+                ),
+                None,
+            )
+            if record is None:
+                raise BackendError("not_found", "nothing matches")
+            when, unless = rule.get("when") or {}, rule.get("unless") or {}
+            if when and not all(str(record.get(k)) == str(v) for k, v in when.items()):
+                return False
+            if unless and all(str(record.get(k)) == str(v) for k, v in unless.items()):
+                return False
+        for name, day in (rule.get("weekday") or {}).items():
+            if date.fromisoformat(str(args[name])).weekday() != WEEKDAYS.index(day):
+                return False
+        return True
 
     async def write(self, tool: str, args: Record, key: str) -> Record:
         await self._arrive()
@@ -188,7 +223,9 @@ def protect(backend: Backend, contract: Contract) -> Protected:
 
 
 def with_dates(text: str, today: date) -> str:
-    """<today>, <today+3> and <today-30> become dates, so samples and scenarios stay current."""
+    """<today>, <today+3> and <today-30> become dates, so samples and scenarios stay current;
+    <next-sunday> and the like become the next such day after today."""
+    text = re.sub(f"<({NEXT_DAY.pattern})>", lambda m: days_ahead(m[1], today).isoformat(), text)
     return re.sub(
         r"<today([+-]\d+)?>",
         lambda m: (today + timedelta(days=int(m[1] or 0))).isoformat(),
@@ -196,27 +233,9 @@ def with_dates(text: str, today: date) -> str:
     )
 
 
-class RepairsSample(SampleBackend):
-    """The sample system, refusing what the repairs system refuses (from the brief)."""
-
-    async def check(self, tool: str, args: Record) -> Record:
-        await self._arrive()
-        if tool == "cancel_repair":
-            repair = next(
-                (r for r in self.data["get_repair"] if r["reference"] == args["reference"]), None
-            )
-            if repair is None:
-                raise BackendError("not_found", f"no repair {args['reference']}")
-            if repair["status"] != "booked":
-                raise BackendError(
-                    "conflict", "this repair has been started; it cannot be cancelled"
-                )
-        return {}
-
-
 def sample(config: Path, today: date | None = None) -> SampleBackend:
     text = (config / "sample_data.yaml").read_text("utf-8")
-    return RepairsSample(yaml.safe_load(with_dates(text, today or date.today())))
+    return SampleBackend(yaml.safe_load(with_dates(text, today or date.today())))
 
 
 def from_env(config: Path) -> Backend:

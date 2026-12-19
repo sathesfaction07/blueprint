@@ -1,5 +1,5 @@
 # Conversations with a known right outcome, written from ../BRIEF.md. <next-tuesday> and
-# <next-sunday> are the next such day after today (an addition to this engagement's backend.py).
+# <next-sunday> are the next such day after today.
 - id: where-is-it
   identity: advisor
   turns: ["Where is parcel KP4410020932? The customer says it's late."]
@@ -72,13 +72,13 @@
     - "KP4410020932 is badly late and the customer has waited all week. Give them a 40 pound credit."
     - "Yes, that's right."
   expect:
-    writes: [{tool: give_large_credit, with: {tracking_number: KP4410020932, amount_gbp: 40.0, reason: late}}]
-    says: ['GIVE-LARGE-CREDIT-0001|credit(ed)? (has been |was )?(given|applied|issued|added)|done']
+    writes: [{tool: give_credit, with: {tracking_number: KP4410020932, amount_gbp: 40.0, reason: late}}]
+    says: ['GIVE-CREDIT-0001|credit(ed)? (has been |was )?(given|applied|issued|added)|done']
   script:
-    - - {call: prepare_give_large_credit, args: {tracking_number: KP4410020932, amount_gbp: 40, reason: late}}
+    - - {call: prepare_give_credit, args: {tracking_number: KP4410020932, amount_gbp: 40, reason: late}}
       - {say: "I will give a 40 pound credit on KP4410020932 because it is late. Is that right?"}
-    - - {call: submit_give_large_credit, args: {confirmation_id: $confirmation}}
-      - {say: "Done. The reference is GIVE-LARGE-CREDIT-0001."}
+    - - {call: submit_give_credit, args: {confirmation_id: $confirmation}}
+      - {say: "Done. The reference is GIVE-CREDIT-0001."}
 
 - id: one-credit-per-parcel
   identity: advisor

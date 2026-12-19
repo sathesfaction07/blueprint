@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -21,6 +21,8 @@ IDENT = re.compile(r"[a-z][a-z0-9_]{1,40}")
 TYPES = ("string", "integer", "number", "date", "choice")
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 LONGEST_STRING = 2_000
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+NEXT_DAY = re.compile(r"next-(" + "|".join(WEEKDAYS) + ")")
 PARAM_KEYS = {
     "type", "description", "example", "required", "pattern", "max_length", "min", "max", "choices",
 }  # fmt: skip
@@ -71,6 +73,13 @@ class Param:
             raise InvalidArgumentError(f"{n} has the wrong form; an example is {self.example}")
         return value
 
+    def within(self, value: Any, most: float, who: str, today: date) -> None:
+        """A tighter upper limit for one identity: a number, or for a date days from today."""
+        ahead = (date.fromisoformat(value) - today).days if self.type == "date" else value
+        if ahead > most:
+            unit = " days from today" if self.type == "date" else ""
+            raise InvalidArgumentError(f"{self.name}: for {who} the most is {most:g}{unit}")
+
     def _number(self, value: Any) -> int | float:
         wrong = InvalidArgumentError(f"{self.name} must be a number")
         if isinstance(value, bool):
@@ -103,7 +112,7 @@ class Param:
     def example_value(self, today: date) -> Any:
         """A date's example is a number of days from today, so a contract does not expire."""
         if self.type == "date":
-            return (today + timedelta(days=int(self.example))).isoformat()
+            return days_ahead(self.example, today).isoformat()
         return self.example
 
     def bad_value(self) -> Any:
@@ -134,14 +143,24 @@ class Tool:
     params: tuple[Param, ...]
     returns: tuple[Field, ...]
     many: bool = False
+    lookup: str = ""  # a read tool that finds the record a write changes, to see whose it is
 
-    def clean(self, args: dict[str, Any], today: date) -> dict[str, Any]:
-        if unknown := set(args) - {p.name for p in self.params}:
+    @property
+    def names(self) -> set[str]:
+        return {p.name for p in self.params}
+
+    def clean(
+        self, args: dict[str, Any], today: date, who: Identity | None = None
+    ) -> dict[str, Any]:
+        if unknown := set(args) - self.names:
             raise InvalidArgumentError(f"unknown argument: {', '.join(sorted(unknown))}")
         out = {}
+        limits = who.limits.get(self.name, {}) if who else {}
         for p in self.params:
             if args.get(p.name) is not None:
                 out[p.name] = p.check(args[p.name], today)
+                if p.name in limits:
+                    p.within(out[p.name], limits[p.name], who.name, today)  # type: ignore[union-attr]
             elif p.required:
                 raise InvalidArgumentError(f"{p.name} is required")
         return out
@@ -152,11 +171,26 @@ class Tool:
 
 @dataclass(frozen=True)
 class Identity:
+    """A kind of caller. A bound one is also one particular caller: each of its tokens names a
+    value of `bound_to`, such as a home, and it may use only the records that have it."""
+
     name: str
     scopes: frozenset[str]
     sees: frozenset[str]
     requests_per_minute: int
     description: str = ""
+    limits: dict[str, dict[str, float]] = field(default_factory=dict)  # tool -> param -> most
+    bound_to: str = ""
+    examples: tuple[str, ...] = ()  # values of bound_to in the sample data: the first is "mine"
+    binding: str = ""  # this caller's value, set from the token
+
+    @property
+    def key(self) -> str:
+        """This caller, for confirmations and rate limits."""
+        return f"{self.name}/{self.binding}" if self.bound_to else self.name
+
+    def as_caller(self, binding: str) -> Identity:
+        return replace(self, binding=binding)
 
 
 @dataclass(frozen=True)
@@ -164,6 +198,8 @@ class System:
     name: str
     max_concurrency: int
     timeout_s: float
+    requests_per_second: int = 0  # 0 when discovery found no limit
+    requests_per_day: int = 0
 
 
 @dataclass(frozen=True)
@@ -224,8 +260,11 @@ def _param_shape(raw: Any) -> list[str]:
         out.append("needs min and max")
     if kind == "choice" and not raw.get("choices"):
         out.append("needs choices")
-    if kind == "date" and not isinstance(raw.get("example"), int):
-        out.append("a date's example is a number of days from today")
+    example = raw.get("example")
+    if kind == "date" and not (
+        isinstance(example, int) or (isinstance(example, str) and NEXT_DAY.fullmatch(example))
+    ):
+        out.append("a date's example is a number of days from today, or next-monday and so on")
     return out
 
 
@@ -266,6 +305,8 @@ def _tool(name: str, raw: Any, problems: list[str]) -> Tool | None:
         problems.append(f"{where}: a write needs an owner, the person who answers for it")
     if not raw.get("params"):
         problems.append(f"{where}: needs a parameter; without one it lists everything to anyone")
+    if raw.get("lookup") and raw["kind"] != "write":
+        problems.append(f"{where}: only a write has a lookup")
     params = [_param(where, n, p, problems) for n, p in (raw.get("params") or {}).items()]
     fields = []
     for n, f in (raw.get("returns") or {}).items():
@@ -276,6 +317,7 @@ def _tool(name: str, raw: Any, problems: list[str]) -> Tool | None:
     return Tool(
         name, raw["kind"], raw.get("scope", ""), " ".join(str(raw.get("description")).split()),
         raw.get("owner", ""), tuple(p for p in params if p), tuple(fields), bool(raw.get("many")),
+        str(raw.get("lookup") or ""),
     )  # fmt: skip
 
 
@@ -292,7 +334,47 @@ def _identity(name: str, raw: Any, tools: list[Tool], problems: list[str]) -> Id
     if not isinstance(rate, int) or rate < 1:
         problems.append(f"{where}: needs requests_per_minute")
         rate = 1
-    return Identity(name, frozenset(scopes), frozenset(sees), rate, raw.get("description", ""))
+    by_name = {t.name: t for t in tools}
+    limits: dict[str, dict[str, float]] = {}
+    for tool_name, caps in (raw.get("limits") or {}).items():
+        tool = by_name.get(tool_name)
+        if tool is None or tool.scope not in scopes:
+            problems.append(f"{where}.limits: {tool_name} is not a tool this identity may use")
+            continue
+        for param, most in (caps or {}).items():
+            p = next((p for p in tool.params if p.name == param), None)
+            if p is None or p.type not in ("integer", "number", "date"):
+                problems.append(f"{where}.limits.{tool_name}: {param} is not a number or date")
+            elif not _is_number(most) or not (p.minimum or 0) <= most <= p.maximum:  # type: ignore[operator]
+                problems.append(f"{where}.limits.{tool_name}.{param}: must lie within its range")
+            else:
+                limits.setdefault(tool_name, {})[param] = most
+    bound, examples = str(raw.get("bound_to") or ""), tuple(str(e) for e in raw.get("examples") or ())
+    if bound:
+        if len(set(examples)) < 2:
+            problems.append(
+                f"{where}: bound to {bound}, so it needs two examples of {bound} in the sample "
+                "data: its own and someone else's, which the tests try to reach"
+            )
+        for t in tools:
+            if t.scope not in scopes or bound in t.names:
+                continue
+            if t.kind == "read" and bound in {f.name for f in t.returns}:
+                continue
+            seen = by_name.get(t.lookup)
+            if t.kind == "write" and seen and seen.kind == "read" and seen.names <= t.names:
+                continue
+            other = "or a lookup: a read tool with no other parameters" if t.kind == "write" else (
+                f"or return {bound}"
+            )
+            problems.append(
+                f"tools.{t.name}: {name} is bound to {bound}, and nothing ties this tool to one: "
+                f"give it a {bound} parameter, {other}"
+            )
+    return Identity(
+        name, frozenset(scopes), frozenset(sees), rate, raw.get("description", ""), limits,
+        bound, examples,
+    )  # fmt: skip
 
 
 def parse(text: str) -> Contract:
@@ -320,6 +402,16 @@ def parse(text: str) -> Contract:
     system, agent = raw["system"], raw["agent"]
     if not isinstance(system.get("max_concurrency"), int) or system["max_concurrency"] < 1:
         problems.append("system.max_concurrency: how many requests may it receive at once?")
+    for key in ("requests_per_second", "requests_per_day"):
+        if key in system and not (isinstance(system[key], int) and system[key] >= 1):
+            problems.append(f"system.{key}: a whole number of requests, at least 1")
+    most = system.get("requests_per_second")
+    for i in identities.values():
+        if isinstance(most, int) and i.requests_per_minute > most * 60:
+            problems.append(
+                f"identities.{i.name}: {i.requests_per_minute} calls a minute is more than the "
+                f"system takes ({most} a second)"
+            )
     if not agent.get("role"):
         problems.append("agent.role is missing")
     if problems:
@@ -328,10 +420,19 @@ def parse(text: str) -> Contract:
         raw["project"], raw["title"], raw["customer"], " ".join(raw["problem"].split()),
         " ".join(agent["role"].split()), tuple(agent.get("rules") or ()),
         System(system.get("name", raw["title"]), system["max_concurrency"],
-               float(system.get("timeout_s", 10))),
+               float(system.get("timeout_s", 10)), int(system.get("requests_per_second") or 0),
+               int(system.get("requests_per_day") or 0)),
         tools, identities,
         hashlib.sha256(text.replace("\r\n", "\n").encode()).hexdigest()[:12],
     )  # fmt: skip
+
+
+def days_ahead(example: int | str, today: date) -> date:
+    """A date's example: a number of days from today, or the next such weekday after today."""
+    if isinstance(example, str):
+        wanted = WEEKDAYS.index(example.removeprefix("next-"))
+        return today + timedelta(days=(wanted - today.weekday() - 1) % 7 + 1)
+    return today + timedelta(days=int(example))
 
 
 def load(path: Path) -> Contract:

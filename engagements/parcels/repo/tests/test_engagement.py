@@ -30,6 +30,16 @@ def test_the_edge_lets_every_allowed_request_through(agreed, root):
     assert int(quota.get("count")) >= quickest
 
 
+def test_the_edge_lets_through_no_more_than_the_system_takes(agreed, root):
+    policies = root / "apigee" / "apiproxy" / "policies"
+    spike = ET.parse(policies / "SA-SpikeArrest.xml").getroot().findtext("Rate")
+    quota = ET.parse(policies / "Q-DailyQuota.xml").getroot().find("Allow")
+    if agreed.system.requests_per_second:
+        assert int(spike.removesuffix("ps")) <= agreed.system.requests_per_second
+    if agreed.system.requests_per_day:
+        assert int(quota.get("count")) <= agreed.system.requests_per_day
+
+
 def test_every_edge_step_is_a_policy_that_exists(root):
     proxy = root / "apigee" / "apiproxy"
     policies = {p.stem for p in (proxy / "policies").glob("*.xml")}

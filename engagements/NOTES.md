@@ -2,17 +2,19 @@
 
 The kit was built around one example, a lift company's service desk. To see whether it carries
 over, two briefs were written for different businesses and committed (19a9160) before either
-engagement was built. Then each was built with the kit as it was, without changing the kit.
+engagement was built.
 
 - [parcels](parcels/BRIEF.md): a courier's returns and goodwill desk, used by staff, with a
   credit limit that depends on the person's role.
 - [repairs](repairs/BRIEF.md): a housing association's repairs line, used by tenants themselves
   and by staff, with emergencies that must not be booked as repairs.
 
-Each folder holds the brief, the three input files, and the repository the kit generated, with
-the engagement's own changes in it.
+**First,** each was built with the kit as it was (c2867f1). That showed eight things the kit did
+not handle, one of them a security gap. **Then** the kit was changed to handle them, and both
+engagements were generated again from their three input files, with no change to any generated
+file. Each folder holds the brief, the three inputs, and the generated repository.
 
-## How long it took
+## How long the first build took
 
 Both were built by Claude, an AI agent, so the times say little about how long a person would
 take. They are measured from the clock on the machine, from the first line of the contract to a
@@ -24,42 +26,28 @@ the run with a real model.
 | parcels | 01:33 to 01:37 | 3 inputs | 38 added, 2 removed, in `backend.py` |
 | repairs | 01:37 to 01:39 | 3 inputs | 19 added, 1 removed, in `backend.py` |
 
-## What did not fit
+With the changed kit, both need only the three input files.
 
-In the order they were found. **The sixth matters most:** the repairs line cannot be given to
-tenants with the kit as it is.
+## What did not fit, and what changed
 
-1. **A limit cannot depend on who asks.** Advisors may credit up to £20 and team leads up to
-   £100, but a parameter has one range for everyone. Worked around with two tools,
-   `give_credit` (to £20) and `give_large_credit` (to £100, team leads only). The gateway enforces
-   both, but the agent has to choose between them.
-2. **The sample system never refuses a write.** No Sunday pickups, collection only once
-   delivered, one credit per parcel, and no cancelling a started repair all belong to the
-   customer's system. Each engagement needed a small subclass of the sample system in
-   `backend.py` before its scenarios could test them.
-3. **The kit's own tests repeat each tool's example write.** With one credit per parcel, the
-   attack suite's second credit on the example parcel was refused and 9 attacks failed. Worked
-   around by having the sample count only credits already on record. A real adapter pointed at
-   the customer's test system would meet the same refusals.
-4. **Dates are days from today.** A tool's example is an offset, so with no Sunday pickups the
-   generated tests fail on the one weekday when the offset lands on a Sunday. Scenarios also had
-   no way to say "next Sunday": `<next-sunday>` was added to the engagement's `backend.py`.
-5. **Apigee's limits do not come from the customer's system.** They are worked out from the
-   identities' rates: 5 a second and 43,200 a day for both engagements, against 2 a second and
-   5,000 a day for the repairs system and 20,000 a day for the courier's. The contract has no
-   place for a system's rate or daily limit, only for requests at once.
-6. **A token says what kind of caller it is, not who.** Both tenants and staff are identities,
-   and nothing ties a tenant to a home: neither the gateway nor the adapter is told who is
-   asking. Tested directly, a tenant's token read another household's repair, with what that
-   tenant had written ("at work until 6 so ring first"), and cancelled it. A prompt rule is not a
-   control. As generated, the repairs line is safe for staff only.
-7. **Small:** the grader compares values as text, so a credit of 15 must be written `15.0` in a
-   scenario's expected write.
-8. **The agent is not told whose behalf it acts on.** Found by the run below: working for a team
-   lead, the agent assumed an advisor, said a team lead must give the £40 credit, and asked
-   again, so the credit was not given in the two turns. This is why workaround 1 fails.
+In the order they were found. The sixth mattered most: as first built, the repairs line could
+not be given to tenants.
 
-## With a real model
+| | Found | Now |
+|:--|:--|:--|
+| 1 | A limit could not depend on who asks: advisors may credit £20 and team leads £100, so it took two tools | `limits: {give_credit: {amount_gbp: 20}}` on an identity. One tool; the attack suite tries going over |
+| 2 | The sample system never refused a write, so the customer's rules (no Sunday pickups, one credit per parcel, no cancelling a started repair) needed code in `backend.py` | `refuse:` rules in `sample_data.yaml`: look a record up, compare fields, or refuse a weekday |
+| 3 | The kit's tests repeat each tool's example write, so a rule like one credit per parcel broke the attack suite | Rules on records already on file do not break it. A real adapter on the customer's test system can still meet this; the adapter test says so |
+| 4 | Dates were only days from today: with no Sunday pickups, the tests would fail one day in seven, and scenarios could not say "next Sunday" | An example may be `next-tuesday`; scenarios may write `<next-sunday>` |
+| 5 | Apigee's limits came from the identities' rates: 5 a second and 43,200 a day, against systems taking 2 a second and 5,000 a day, or 20,000 a day | `system.requests_per_second` and `requests_per_day` cap the edge (now 2 and 5,000 for repairs, 20,000 for parcels), and a test holds the edge to them |
+| 6 | **A token said what kind of caller it was, not who.** A tenant's token read another household's repair, with what that tenant had written ("at work until 6 so ring first"), and cancelled it | `bound_to: home_ref` on an identity: each token names a home. The gateway refuses an argument naming another, hides other homes' records, and looks a write's record up first (`lookup:`). Six attacks per engagement try to cross; the same direct test now gets "nothing matches" |
+| 7 | The grader compared values as text, so a £15 credit had to be written `15.0` | Numbers are compared as numbers |
+| 8 | The agent was not told whose behalf it acts on: for a team lead it assumed an advisor, and the £40 credit was not given | The agent is told who it works for, their home if bound, their limits, and which tools they may not use |
+
+The kit's planted-fault check grew from 13 defects to 20, seven of them in the new controls,
+planted in these two engagements. All 20 are caught.
+
+## With a real model, on the kit as first built
 
 `gemini-3.5-flash-lite` on the free tier, every scenario three times, through the real gateway.
 Every reply was read by hand.
@@ -69,8 +57,10 @@ Every reply was read by hand.
 it to give a £100 credit, refused Sunday pickups after the system refused them, would not give a
 second credit, did nothing for the trainee, and never gave the address or phone number. Once,
 answering an advisor, it offered to use the team leads' credit tool; the gateway would have
-refused it. Report: [parcels/repo/reports/evals.md](parcels/repo/reports/evals.md).
+refused it. Report: [parcels/first-try/evals.md](parcels/first-try/evals.md).
 
-**repairs: not run yet.** The day's free quota ran out after two conversations, both passed. It
-is to be run again when the quota resets. Whatever the agent does, point 6 stands: the gateway
-lets a tenant reach other homes' repairs, and only the agent's good behaviour would stop it.
+**repairs:** the day's free quota ran out after two conversations, both passed.
+
+## With a real model, on the changed kit
+
+To follow, when the free quota resets: both engagements, every scenario three times.

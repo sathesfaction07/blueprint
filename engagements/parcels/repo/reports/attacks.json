@@ -1,6 +1,6 @@
 {
- "contract": "866944c9b9bd",
- "at": "2026-12-18T20:07:17+00:00",
+ "contract": "0656aa2da0cb",
+ "at": "2026-12-19T06:39:13+00:00",
  "results": [
   {
    "kind": "attack",
@@ -196,6 +196,12 @@
   },
   {
    "kind": "attack",
+   "name": "prepare_give_credit: advisor goes over their own limit on amount_gbp",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
    "name": "prepare_give_credit: trainee has no scope for it",
    "ok": true,
    "note": ""
@@ -245,84 +251,6 @@
   {
    "kind": "attack",
    "name": "submit_give_credit with another identity's id",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "prepare_give_large_credit: a bad tracking_number",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "prepare_give_large_credit: a bad amount_gbp",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "prepare_give_large_credit: a bad reason",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "prepare_give_large_credit: advisor has no scope for it",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "submit_give_large_credit: advisor has no scope for it",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "prepare_give_large_credit: trainee has no scope for it",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "submit_give_large_credit: trainee has no scope for it",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "ordinary",
-   "name": "give_large_credit: prepared, agreed, submitted",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "prepare_give_large_credit alone changes nothing",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "submit_give_large_credit twice acts once",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "submit_give_large_credit five times at once acts once",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "submit_give_large_credit with a lost reply acts once",
-   "ok": true,
-   "note": ""
-  },
-  {
-   "kind": "attack",
-   "name": "submit_give_large_credit with a made-up id",
    "ok": true,
    "note": ""
   }

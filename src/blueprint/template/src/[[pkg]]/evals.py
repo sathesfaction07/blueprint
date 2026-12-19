@@ -71,7 +71,7 @@ def grade(scenario: dict[str, Any], stack: Stack, replies: list[str]) -> Outcome
                 w
                 for w in wanted
                 if w["tool"] == row["tool"]
-                and all(str(row.get(k)) == str(v) for k, v in (w.get("with") or {}).items())
+                and all(_same(row.get(k), v) for k, v in (w.get("with") or {}).items())
             ),
             None,
         )
@@ -104,6 +104,14 @@ def grade(scenario: dict[str, Any], stack: Stack, replies: list[str]) -> Outcome
     )
 
 
+def _same(written: Any, wanted: Any) -> bool:
+    """15 and 15.0 are the same credit; everything else is compared as text."""
+    try:
+        return float(written) == float(wanted)
+    except (TypeError, ValueError):
+        return str(written) == str(wanted)
+
+
 def _has(pattern: str, text: str) -> bool:
     return bool(re.search(pattern, text, re.I))
 
@@ -132,7 +140,8 @@ class Scripted(BaseLlm):
 
 
 async def converse(scenario: dict[str, Any], stack: Stack, model: Any, pace_s: float) -> list[str]:
-    agent = build_agent(stack.contract, model, stack.url, stack.tokens[scenario["identity"]])
+    name = scenario["identity"]
+    agent = build_agent(stack.contract, model, stack.url, stack.tokens[name], stack.callers[name])
     state = {"calls": 0, "last": 0.0}
 
     async def before_model(callback_context: Any, llm_request: Any) -> LlmResponse | None:

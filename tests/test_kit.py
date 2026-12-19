@@ -39,9 +39,23 @@ def made(tmp_path_factory):
     return target
 
 
+ENGAGEMENTS = KIT / "engagements"
+
+
 def test_it_passes_its_own_tests(made):
     p = run(made, "pytest", "-q", "-p", "no:cacheprovider")
     assert p.returncode == 0, p.stdout[-3000:]
+
+
+@pytest.mark.parametrize("name", ["parcels", "repairs"])
+def test_engagements_it_was_not_built_around_pass_theirs(tmp_path, name):
+    """Built from their three files alone: per-identity limits, refusals, bound callers."""
+    target = tmp_path / name
+    render.new(ENGAGEMENTS / name / "input", target)
+    p = run(target, "pytest", "-q", "-p", "no:cacheprovider")
+    assert p.returncode == 0, p.stdout[-3000:]
+    for check in (["check", "."], ["format", "--check", "."]):
+        assert run(target, "ruff", *check, "--no-cache").returncode == 0
 
 
 @pytest.mark.parametrize("project", ["abc", "field-service", "zz-a-much-longer-project-name"])
@@ -133,6 +147,34 @@ def broken(change) -> list[str]:
 )  # fmt: skip
 def test_contract_mistakes_are_explained(change, says):
     assert any(says in p for p in broken(change))
+
+
+def repairs_broken(change) -> list[str]:
+    raw = yaml.safe_load((ENGAGEMENTS / "repairs" / "input" / "contract.yaml").read_text("utf-8"))
+    change(raw)
+    with pytest.raises(contract.ContractError) as e:
+        contract.parse(yaml.safe_dump(raw))
+    return e.value.problems
+
+
+@pytest.mark.parametrize(
+    ("change", "says"),
+    [
+        (lambda c: c["tools"]["cancel_repair"].pop("lookup"), "nothing ties this tool"),
+        (lambda c: c["tools"]["get_repair"]["returns"].pop("home_ref"), "nothing ties this tool"),
+        (lambda c: c["identities"]["tenant"].update(examples=["H-10021"]), "two examples"),
+        (lambda c: c["identities"]["tenant"].update(limits={"nothing": {"x": 1}}),
+         "not a tool this identity may use"),
+        (lambda c: c["identities"]["tenant"].update(limits={"report_repair": {"problem": 1}}),
+         "not a number or date"),
+        (lambda c: c["identities"]["repairs-staff"].update(requests_per_minute=600),
+         "more than the system takes"),
+        (lambda c: c["system"].update(requests_per_day=0), "requests_per_day"),
+        (lambda c: c["tools"]["get_repair"].update(lookup="list_open_repairs"), "only a write"),
+    ],
+)  # fmt: skip
+def test_binding_and_limit_mistakes_are_explained(change, says):
+    assert any(says in p for p in repairs_broken(change))
 
 
 def test_a_mistake_leaves_nothing_half_made(tmp_path):

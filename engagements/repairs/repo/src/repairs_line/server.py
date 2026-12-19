@@ -85,7 +85,7 @@ def build_server(gateway: Gateway, tokens: Tokens, resource_url: str, issuer: st
     def add(name: str, description: str, params: tuple[contract.Param, ...]) -> None:
         async def tool(**args: Any) -> dict[str, Any]:
             token = get_access_token()
-            who = c.identities.get(token.client_id) if token else None
+            who = await tokens.identify(token.token) if token else None  # with its binding
             if who is None:  # the auth layer has already refused these; kept as a second lock
                 return {"error": "not authenticated", "code": "denied"}
             return await gateway.call(who, name, {k: v for k, v in args.items() if v is not None})

@@ -1,5 +1,9 @@
 """What the gateway needs from any adapter. Runs against the sample system until `adapter`
-returns yours; point it at the customer's TEST system, because it writes."""
+returns yours; point it at the customer's TEST system, because it writes.
+
+The attack suite makes each tool's example write many times. If the customer's system refuses
+a repeat (one credit per order, say), give the test system enough records, or reset it between
+runs."""
 
 import asyncio
 from datetime import date

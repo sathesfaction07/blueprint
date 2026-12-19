@@ -5,7 +5,8 @@ kit turns that into a tested repository and a runbook, from discovery to handove
 
 **Status: the kit is built and tested on its own starter example.** Its agent has been run with a
 real model on that example (below). Two engagements it was not built around showed eight things
-it does not yet handle, one of them a security gap; see [engagements/NOTES.md](engagements/NOTES.md).
+it did not handle, one of them a security gap; the kit was changed to handle all eight, and both
+are now generated from their input files alone. See [engagements/NOTES.md](engagements/NOTES.md).
 It has not been deployed to a real cluster. Its generated Terraform passes `terraform validate` and its
 Apigee proxy passes `apigeelint` with no warnings, checked by hand for two project names; CI repeats
 both and adds a Kubernetes cluster, but has not run yet.
@@ -22,12 +23,14 @@ blueprint new lifts ../lifts   # the repository
 ## One contract, read by everything
 
 `contract.yaml` lists the tools, their arguments, the fields they return, who may use and see
-what, and how much the customer's system can take.
+what, and how much the customer's system can take. An identity can also have its own limits
+(advisors credit up to £20, team leads up to £100), and can be bound to a value its token names,
+so that a tenant reaches only their own home's records.
 
 | What comes out | Where its rules come from |
 |:--|:--|
-| MCP gateway: identity, scopes, argument checks, hidden fields, two-step writes, audit | Reads the contract when it starts |
-| Agent on Google ADK | Its role and rules are in the contract |
+| MCP gateway: identity, scopes, argument checks, hidden fields, own records only, two-step writes, audit | Reads the contract when it starts |
+| Agent on Google ADK | Its role and rules are in the contract, and it is told who it works for and their limits |
 | Attack suite over real HTTP, with ordinary use beside it | Worked out from the contract: a new tool brings its own attacks |
 | Evaluation with no model as judge | Scenarios, played first by a perfect, a silent and a hasty agent |
 | Apigee proxy, Cloud Run (Terraform), Kubernetes | Limits taken from the contract when generated, then checked against it by a test |
@@ -37,7 +40,9 @@ A gate is a command that looks for evidence, not for a status someone typed. A r
 if it tested the contract as it is now.
 
 **The partner writes one file:** the adapter to the customer's system, four methods long. Until
-then a sample system stands in, so everything runs on the first day.
+then a sample system stands in, so everything runs on the first day. The customer's own rules
+(no collections on Sundays, no cancelling a started repair) are written as `refuse:` rules in
+its data, so scenarios can test them before the adapter exists.
 
 ## Where it comes from
 
@@ -52,8 +57,10 @@ gateway, tested only on localhost, refused every other name.
 - `tests/test_kit.py` generates engagements and runs *their* tests, linters and gates.
 - CI generates two engagements, one with the longest name allowed, and runs `terraform validate`,
   `apigeelint` and a real Kubernetes cluster on each.
-- `scripts/mutate.py` plants 13 defects in a generated engagement, one at a time. Its own tests
-  catch all 13.
+- `tests/test_kit.py` also generates the two engagements in [engagements](engagements/NOTES.md)
+  from their input files alone, and runs their tests.
+- `scripts/mutate.py` plants 20 defects in generated engagements, one at a time: 13 in the
+  starter, and 7 in the controls only the other two use. Their own tests catch all 20.
 
 ```bash
 pip install -e ".[dev]" && pytest && python scripts/mutate.py
@@ -73,6 +80,9 @@ and never gave the engineer's phone number, which the contract hides from it. Th
 This is a small test of the example the kit was built around: five short scenarios, each one or
 two turns long. It shows that the generated agent, gateway and grader work together with a real
 model, not how well an agent does on a real engagement.
+
+This run was made before the agent was told who it works for; it is to be repeated on the
+changed kit.
 
 ## Limits
 

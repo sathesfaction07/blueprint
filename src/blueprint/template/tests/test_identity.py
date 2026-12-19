@@ -22,6 +22,12 @@ def keys():
     return [rsa.generate_private_key(public_exponent=65537, key_size=2048) for _ in range(2)]
 
 
+def first(agreed):
+    """The first identity, as a token names it, with its binding when it is bound."""
+    who = next(iter(agreed.identities.values()))
+    return who, ({who.bound_to: who.examples[0]} if who.bound_to else {})
+
+
 @pytest.fixture
 def check(agreed, keys):
     provider = SimpleNamespace(
@@ -31,7 +37,7 @@ def check(agreed, keys):
 
     def run(key=None, drop="", **changed):
         claims = {"iss": ISSUER, "aud": AUDIENCE, "exp": time.time() + 60}
-        claims |= {"sub": next(iter(agreed.identities))} | changed
+        claims |= {"sub": first(agreed)[0].name} | first(agreed)[1] | changed
         claims.pop(drop, None)
         token = jwt.encode(claims, key or keys[0], algorithm="RS256")
         return asyncio.run(tokens.identify(token))
@@ -40,7 +46,17 @@ def check(agreed, keys):
 
 
 def test_the_providers_token_names_the_identity(check, agreed):
-    assert check().name == next(iter(agreed.identities))
+    who, binding = first(agreed)
+    assert check().name == who.name
+    assert check().binding == binding.get(who.bound_to, "")
+
+
+def test_a_bound_identity_needs_its_claim(check, agreed):
+    who, _ = first(agreed)
+    if not who.bound_to:
+        pytest.skip("the first identity is not bound")
+    assert check(drop=who.bound_to) is None
+    assert check(**{who.bound_to: ""}) is None
 
 
 def test_other_tokens_are_refused(check, keys):
@@ -53,9 +69,14 @@ def test_other_tokens_are_refused(check, keys):
         assert check(drop=claim) is None
 
 
+def entry(agreed):
+    who, binding = first(agreed)
+    return {"identity": who.name, "binding": binding[who.bound_to]} if binding else who.name
+
+
 def deployed(monkeypatch, root, tmp_path, agreed, **changed):
     (tmp_path / "tokens.json").write_text(
-        json.dumps({token_hash("a-token"): next(iter(agreed.identities))}), "utf-8"
+        json.dumps({token_hash("a-token"): entry(agreed)}), "utf-8"
     )
     settings = {
         "CONFIG_DIR": str(root / "config"),

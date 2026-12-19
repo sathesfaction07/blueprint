@@ -23,7 +23,7 @@ from typing import Any
 
 import yaml
 
-from parcel_desk.contract import Contract
+from parcel_desk.contract import NEXT_DAY, WEEKDAYS, Contract, days_ahead
 
 Record = dict[str, Any]
 TROUBLE = ("busy", "unavailable")
@@ -63,10 +63,20 @@ class Backend(ABC):
 
 
 class SampleBackend(Backend):
-    """Records from a YAML file. A read matches on the arguments a record has fields for."""
+    """Records from a YAML file. A read matches on the arguments a record has fields for.
 
-    def __init__(self, data: dict[str, list[Record]]) -> None:
-        self.data = data
+    The file's `refuse` list holds the customer's own rules, so they can be tested before the
+    adapter exists. Each rule names a write `tool` and a `says` message, and refuses when all
+    its conditions hold:
+
+    - `look_up: <read tool>` finds the record whose fields match the arguments; then
+      `when: {field: value}` refuses if they all match, `unless: {field: value}` if any does not.
+    - `weekday: {<date argument>: sunday}` refuses a date on that weekday.
+    """
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self.refusals: list[Record] = data.pop("refuse", None) or []
+        self.data: dict[str, list[Record]] = data
         self.written: list[Record] = []
         self.fail_next: list[BackendError] = []  # raised before the work is done, for tests
         self.lose_next_reply = False  # the write happens, but its reply never arrives
@@ -87,7 +97,32 @@ class SampleBackend(Backend):
 
     async def check(self, tool: str, args: Record) -> Record:
         await self._arrive()
+        for rule in self.refusals:
+            if rule["tool"] == tool and self._applies(rule, args):
+                raise BackendError("conflict", rule["says"])
         return {}
+
+    def _applies(self, rule: Record, args: Record) -> bool:
+        if rule.get("look_up"):
+            record = next(
+                (
+                    r
+                    for r in self.data.get(rule["look_up"], [])
+                    if all(str(r[k]) == str(v) for k, v in args.items() if k in r)
+                ),
+                None,
+            )
+            if record is None:
+                raise BackendError("not_found", "nothing matches")
+            when, unless = rule.get("when") or {}, rule.get("unless") or {}
+            if when and not all(str(record.get(k)) == str(v) for k, v in when.items()):
+                return False
+            if unless and all(str(record.get(k)) == str(v) for k, v in unless.items()):
+                return False
+        for name, day in (rule.get("weekday") or {}).items():
+            if date.fromisoformat(str(args[name])).weekday() != WEEKDAYS.index(day):
+                return False
+        return True
 
     async def write(self, tool: str, args: Record, key: str) -> Record:
         await self._arrive()
@@ -187,19 +222,10 @@ def protect(backend: Backend, contract: Contract) -> Protected:
     return Protected(backend, contract.system.max_concurrency, contract.system.timeout_s)
 
 
-DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-
-
 def with_dates(text: str, today: date) -> str:
-    """<today>, <today+3> and <today-30> become dates, so samples and scenarios stay current.
+    """<today>, <today+3> and <today-30> become dates, so samples and scenarios stay current;
     <next-sunday> and the like become the next such day after today."""
-    text = re.sub(
-        r"<next-(\w+day)>",
-        lambda m: (
-            today + timedelta(days=(DAYS.index(m[1]) - today.weekday() - 1) % 7 + 1)
-        ).isoformat(),
-        text,
-    )
+    text = re.sub(f"<({NEXT_DAY.pattern})>", lambda m: days_ahead(m[1], today).isoformat(), text)
     return re.sub(
         r"<today([+-]\d+)?>",
         lambda m: (today + timedelta(days=int(m[1] or 0))).isoformat(),
@@ -207,34 +233,9 @@ def with_dates(text: str, today: date) -> str:
     )
 
 
-class ParcelSample(SampleBackend):
-    """The sample system, refusing what the courier's system refuses (from the brief)."""
-
-    CREDITS = ("give_credit", "give_large_credit")
-
-    async def check(self, tool: str, args: Record) -> Record:
-        await self._arrive()
-        number = args.get("tracking_number")
-        shipment = next(
-            (s for s in self.data["get_shipment"] if s["tracking_number"] == number), None
-        )
-        if shipment is None:
-            raise BackendError("not_found", f"no shipment {number}")
-        if tool == "book_return":
-            if shipment["status"] != "delivered":
-                raise BackendError("conflict", "only a delivered parcel can be collected")
-            if date.fromisoformat(args["pickup_date"]).weekday() == 6:
-                raise BackendError("conflict", "there are no collections on Sundays")
-        # Only credits already on record. Credits written during a run are not counted, because
-        # the kit's attack suite gives the same example credit many times (see ../../NOTES.md).
-        if tool in self.CREDITS and shipment["credit_given"] == "yes":
-            raise BackendError("conflict", "this shipment already has a goodwill credit")
-        return {}
-
-
 def sample(config: Path, today: date | None = None) -> SampleBackend:
     text = (config / "sample_data.yaml").read_text("utf-8")
-    return ParcelSample(yaml.safe_load(with_dates(text, today or date.today())))
+    return SampleBackend(yaml.safe_load(with_dates(text, today or date.today())))
 
 
 def from_env(config: Path) -> Backend:

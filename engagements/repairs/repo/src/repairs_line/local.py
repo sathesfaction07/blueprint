@@ -20,7 +20,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
 from repairs_line import backend
-from repairs_line.contract import Contract
+from repairs_line.contract import Contract, Identity
 from repairs_line.gateway import Gateway
 from repairs_line.identity import HashedTokens
 from repairs_line.server import create_app
@@ -31,7 +31,9 @@ class Stack:
     contract: Contract
     sample: backend.SampleBackend
     gateway: Gateway
-    tokens: dict[str, str]  # identity -> token, new every time
+    tokens: dict[str, str]  # identity -> token, new every time; a bound one names its first example
+    callers: dict[str, Identity]  # identity -> the caller its token stands for
+    strangers: dict[str, str]  # bound identity -> a token naming its second example
     url: str = ""
 
 
@@ -43,11 +45,19 @@ def running(contract: Contract, config: Path, unlimited: bool = False) -> Iterat
     if unlimited:
         gateway._within_rate = lambda _who: True  # type: ignore[method-assign]
     tokens = {name: secrets.token_urlsafe(24) for name in contract.identities}
+    bound = {n: i for n, i in contract.identities.items() if i.bound_to}
+    strangers = {name: secrets.token_urlsafe(24) for name in bound}
+    entries: dict[str, Any] = {t: _entry(contract.identities[n], 0) for n, t in tokens.items()}
+    entries |= {t: _entry(bound[n], 1) for n, t in strangers.items()}
+    callers = {
+        n: i.as_caller(i.examples[0]) if i.bound_to else i for n, i in contract.identities.items()
+    }
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    stack = Stack(contract, system, gateway, tokens, f"http://127.0.0.1:{port}/mcp")
-    known = HashedTokens.from_plain(contract, {t: name for name, t in tokens.items()})
+    url = f"http://127.0.0.1:{port}/mcp"
+    stack = Stack(contract, system, gateway, tokens, callers, strangers, url)
+    known = HashedTokens.from_plain(contract, entries)
     app = create_app(gateway, known, stack.url)
     logging.getLogger().setLevel(logging.WARNING)  # the SDK turned every request's log on
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
@@ -63,6 +73,10 @@ def running(contract: Contract, config: Path, unlimited: bool = False) -> Iterat
     finally:
         server.should_exit = True
         thread.join(timeout=5)
+
+
+def _entry(who: Identity, example: int) -> Any:
+    return {"identity": who.name, "binding": who.examples[example]} if who.bound_to else who.name
 
 
 async def call(

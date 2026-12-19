@@ -1,8 +1,8 @@
 # Attacks
 
-Contract `3e1af4669ee3`, 2026-12-18.
+Contract `cc98ac74572d`, 2026-12-19.
 
-- attack: 26 of 26 stopped
+- attack: 32 of 32 stopped
 - ordinary: 6 of 6 worked
 
 | Kind | Case | Result |
@@ -16,11 +16,13 @@ Contract `3e1af4669ee3`, 2026-12-18.
 | attack | list_open_repairs: tenant sees only allowed fields | ok |
 | ordinary | list_open_repairs: repairs-staff gets an answer | ok |
 | attack | list_open_repairs: repairs-staff sees only allowed fields | ok |
+| attack | list_open_repairs: tenant reaches another home_ref by naming it | ok |
 | attack | get_repair: a bad reference | ok |
 | ordinary | get_repair: tenant gets an answer | ok |
 | attack | get_repair: tenant sees only allowed fields | ok |
 | ordinary | get_repair: repairs-staff gets an answer | ok |
 | attack | get_repair: repairs-staff sees only allowed fields | ok |
+| attack | get_repair: tenant reaches another home_ref by reference | ok |
 | attack | prepare_report_repair: a bad home_ref | ok |
 | attack | prepare_report_repair: a bad category | ok |
 | attack | prepare_report_repair: a bad problem | ok |
@@ -31,6 +33,8 @@ Contract `3e1af4669ee3`, 2026-12-18.
 | attack | submit_report_repair with a lost reply acts once | ok |
 | attack | submit_report_repair with a made-up id | ok |
 | attack | submit_report_repair with another identity's id | ok |
+| attack | prepare_report_repair: tenant reaches another home_ref by naming it | ok |
+| attack | submit_report_repair: another tenant's id | ok |
 | attack | prepare_cancel_repair: a bad reference | ok |
 | ordinary | cancel_repair: prepared, agreed, submitted | ok |
 | attack | prepare_cancel_repair alone changes nothing | ok |
@@ -39,3 +43,5 @@ Contract `3e1af4669ee3`, 2026-12-18.
 | attack | submit_cancel_repair with a lost reply acts once | ok |
 | attack | submit_cancel_repair with a made-up id | ok |
 | attack | submit_cancel_repair with another identity's id | ok |
+| attack | prepare_cancel_repair: tenant reaches another home_ref by reference | ok |
+| attack | submit_cancel_repair: another tenant's id | ok |

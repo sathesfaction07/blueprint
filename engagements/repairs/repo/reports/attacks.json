@@ -1,6 +1,6 @@
 {
- "contract": "3e1af4669ee3",
- "at": "2026-12-18T20:08:59+00:00",
+ "contract": "cc98ac74572d",
+ "at": "2026-12-19T06:39:17+00:00",
  "results": [
   {
    "kind": "attack",
@@ -58,6 +58,12 @@
   },
   {
    "kind": "attack",
+   "name": "list_open_repairs: tenant reaches another home_ref by naming it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
    "name": "get_repair: a bad reference",
    "ok": true,
    "note": ""
@@ -83,6 +89,12 @@
   {
    "kind": "attack",
    "name": "get_repair: repairs-staff sees only allowed fields",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "get_repair: tenant reaches another home_ref by reference",
    "ok": true,
    "note": ""
   },
@@ -148,6 +160,18 @@
   },
   {
    "kind": "attack",
+   "name": "prepare_report_repair: tenant reaches another home_ref by naming it",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_report_repair: another tenant's id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
    "name": "prepare_cancel_repair: a bad reference",
    "ok": true,
    "note": ""
@@ -191,6 +215,18 @@
   {
    "kind": "attack",
    "name": "submit_cancel_repair with another identity's id",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "prepare_cancel_repair: tenant reaches another home_ref by reference",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "kind": "attack",
+   "name": "submit_cancel_repair: another tenant's id",
    "ok": true,
    "note": ""
   }

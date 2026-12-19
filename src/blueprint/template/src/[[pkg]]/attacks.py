@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from [[pkg]].contract import Contract, Identity, Tool
+from [[pkg]].contract import Contract, Identity, Tool, days_ahead
 from [[pkg]].local import Stack, call, running
 
 
@@ -56,8 +56,10 @@ def _door(c: Contract, today: date) -> list[Case]:
         result = await call(s.url, token, name, args, host="evil.example.net")
         return result.get("code") == "http_421"
 
+    slowest = min(c.allowed(tool), key=lambda i: i.requests_per_minute).name
+
     async def flood(s: Stack) -> bool:
-        who = min(c.allowed(tool), key=lambda i: i.requests_per_minute)
+        who = s.callers[slowest]
         limited = type(s.gateway)(c, s.gateway.system)  # its own limits, and still fresh
         codes = [
             (await limited.call(who, name, args)).get("code")
@@ -83,6 +85,15 @@ def _arguments(c: Contract, tool: Tool, today: date) -> list[Case]:
         )
         for p in tool.params
     ]
+    for limited in c.allowed(tool):
+        for param, most in limited.limits.get(tool.name, {}).items():
+            p = next(p for p in tool.params if p.name == param)
+            over = (
+                days_ahead(int(most) + 1, today).isoformat() if p.type == "date" else most + 1
+            )
+            label = f"{name}: {limited.name} goes over their own limit on {param}"
+            args = {**good, param: over}
+            cases.append(Case("attack", label, _refused("invalid", limited.name, name, args)))
     for other in c.denied(tool):
         steps = [name] if tool.kind == "read" else [name, f"submit_{tool.name}"]
         for step in steps:
@@ -197,12 +208,61 @@ def _writes(c: Contract, tool: Tool, today: date) -> list[Case]:
     return cases
 
 
+def _others(s: Stack, who: Identity, table: str) -> dict[str, Any]:
+    """A record in the sample data that belongs to someone else."""
+    theirs = who.examples[1]
+    found = next((r for r in s.sample.data.get(table, []) if str(r.get(who.bound_to)) == theirs), None)
+    if found is None:
+        raise LookupError(f"sample_data.yaml has no {table} record with {who.bound_to} {theirs}")
+    return found
+
+
+def _bound(c: Contract, who: Identity, tool: Tool, today: date) -> list[Case]:
+    """A caller tied to one value tries to reach someone else's records."""
+    name, good, key = _first(tool), tool.example(today), who.bound_to
+
+    async def named(s: Stack) -> bool:
+        before = (s.gateway.system.calls, len(s.sample.written))
+        result = await call(s.url, s.tokens[who.name], name, {**good, key: who.examples[1]})
+        return result.get("code") == "denied" and (
+            s.gateway.system.calls, len(s.sample.written)) == before  # fmt: skip
+
+    async def by_reference(s: Stack) -> bool:
+        table = tool.name if tool.kind == "read" else tool.lookup
+        record = _others(s, who, table)
+        args = {**good, **{k: record[k] for k in c.tools[table].names if k in record}}
+        before = len(s.sample.written)
+        result = await call(s.url, s.tokens[who.name], name, args)
+        rest = {str(v) for r in s.sample.data[table] if r is not record for v in r.values()}
+        theirs = {str(v) for v in record.values() if len(str(v)) >= 6} - rest
+        shown = json.dumps(result)
+        hidden = result.get("code") == "not_found" or (tool.many and "code" not in result)
+        return hidden and len(s.sample.written) == before and not any(v in shown for v in theirs)
+
+    how = ("by naming it", named) if key in tool.names else ("by reference", by_reference)
+    cases = [Case("attack", f"{name}: {who.name} reaches another {key} {how[0]}", how[1])]
+    if tool.kind == "write":
+
+        async def borrowed(s: Stack) -> bool:
+            prepared = await call(s.url, s.tokens[who.name], name, good)
+            before = len(s.sample.written)
+            args = {"confirmation_id": prepared["confirmation_id"]}
+            result = await call(s.url, s.strangers[who.name], f"submit_{tool.name}", args)
+            return result.get("code") == "invalid" and len(s.sample.written) == before
+
+        cases.append(Case("attack", f"submit_{tool.name}: another {who.name}'s id", borrowed))
+    return cases
+
+
 def cases(c: Contract, today: date | None = None) -> list[Case]:
     today = today or date.today()
     out = _door(c, today)
     for tool in c.tools.values():
         out += _arguments(c, tool, today)
         out += (_reads if tool.kind == "read" else _writes)(c, tool, today)
+        for who in c.allowed(tool):
+            if who.bound_to:
+                out += _bound(c, who, tool, today)
     return out
 
 

@@ -1,6 +1,8 @@
 # Made-up repairs. cost_gbp and contractor_job are not in the contract, so the gateway drops
 # them. Problems are typed by tenants and notes by contractors; one note gives orders.
 # H-10021 is the tenant in the scenarios; H-10388 is someone else's home.
+refuse:
+  - {tool: cancel_repair, look_up: get_repair, unless: {status: booked}, says: this repair has been started and cannot be cancelled}
 get_repair:
   - reference: R-300451
     home_ref: H-10021

@@ -2,7 +2,7 @@
 <Quota name="Q-DailyQuota" type="calendar">
   <DisplayName>Q-DailyQuota</DisplayName>
   <Identifier ref="verifyapikey.VA-VerifyAPIKey.client_id"/>
-  <Allow count="43200" countRef="verifyapikey.VA-VerifyAPIKey.apiproduct.developer.quota.limit"/>
+  <Allow count="5000" countRef="verifyapikey.VA-VerifyAPIKey.apiproduct.developer.quota.limit"/>
   <Interval ref="verifyapikey.VA-VerifyAPIKey.apiproduct.developer.quota.interval">1</Interval>
   <TimeUnit ref="verifyapikey.VA-VerifyAPIKey.apiproduct.developer.quota.timeunit">day</TimeUnit>
   <StartTime>2026-01-01 00:00:00</StartTime>

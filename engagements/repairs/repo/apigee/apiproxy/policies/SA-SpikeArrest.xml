@@ -2,6 +2,6 @@
 <SpikeArrest name="SA-SpikeArrest">
   <DisplayName>SA-SpikeArrest</DisplayName>
   <Identifier ref="verifyapikey.VA-VerifyAPIKey.client_id"/>
-  <Rate>5ps</Rate>
+  <Rate>2ps</Rate>
   <UseEffectiveCount>true</UseEffectiveCount>
 </SpikeArrest>
