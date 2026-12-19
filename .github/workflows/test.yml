@@ -84,7 +84,9 @@ jobs:
           kubectl -n "$PROJECT" rollout status "deployment/$PROJECT" --timeout=180s
       - name: An agent pod is served; a pod without the label is not
         working-directory: out
-        run: bash scripts/cluster_probe.sh "$(sed 's/.*: //' token.txt)"
+        run: |
+          TOKEN=$(sed 's/.*: //' token.txt)
+          bash scripts/cluster_probe.sh "$TOKEN"
       - if: failure()
         run: |
           kubectl -n "$PROJECT" get all -o wide || true
