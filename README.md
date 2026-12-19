@@ -25,9 +25,8 @@ kit turns that into a tested repository and a runbook, from discovery to handove
 real model on that example (below). Two engagements it was not built around showed nine things
 it did not handle, one of them a security gap; the kit was changed to handle all nine, and both
 are now generated from their input files alone. See [engagements/NOTES.md](engagements/NOTES.md).
-It has not been deployed to a real cluster. Its generated Terraform passes `terraform validate` and its
-Apigee proxy passes `apigeelint` with no warnings, checked by hand for two project names; CI repeats
-both and adds a Kubernetes cluster, but has not run yet.
+On every push, CI generates two engagements, validates their Terraform and Apigee proxy, and runs each
+gateway on a temporary Kubernetes cluster. Nothing has been deployed to Google Cloud.
 
 ## Use it
 
