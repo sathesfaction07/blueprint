@@ -95,7 +95,7 @@ def build_server(gateway: Gateway, tokens: Tokens, resource_url: str, issuer: st
 
     for t in c.tools.values():
         if t.kind == "read":
-            add(t.name, t.description, t.params)
+            add(t.name, f"{t.description} {t.meanings}".rstrip(), t.params)
             continue
         add(
             f"prepare_{t.name}",
@@ -106,7 +106,7 @@ def build_server(gateway: Gateway, tokens: Tokens, resource_url: str, issuer: st
         add(
             f"submit_{t.name}",
             "Do what was prepared under this confirmation_id, after the person agreed to the "
-            "summary. Calling it again never does it twice.",
+            f"summary. Calling it again never does it twice. {t.meanings}".rstrip(),
             CONFIRMATION,
         )
 

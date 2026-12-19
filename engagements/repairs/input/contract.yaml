@@ -45,7 +45,7 @@ tools:
       category:
       priority:
       status:
-      appointment_date:
+      appointment_date: {means: 'the day a contractor is booked to come; it does not show that the work was done'}
 
   get_repair:
     kind: read
@@ -65,7 +65,7 @@ tools:
       category:
       priority:
       status:
-      appointment_date:
+      appointment_date: {means: 'the day a contractor is booked to come; it does not show that the work was done'}
       contractor_note: {untrusted: true}
 
   report_repair:

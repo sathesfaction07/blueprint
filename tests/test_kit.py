@@ -141,6 +141,8 @@ def broken(change) -> list[str]:
          "own example is refused"),
         (lambda c: c["tools"]["get_work_order"]["returns"].update(x={"lable": "contact"}),
          "unknown key lable"),
+        (lambda c: c["tools"]["get_work_order"]["returns"].update(visit_date=None),
+         "say what it means"),
         (lambda c: c.update(project="Field Service!"), "project: use"),
         (lambda c: c["system"].update(max_concurrency=0), "max_concurrency"),
     ],
@@ -175,6 +177,24 @@ def repairs_broken(change) -> list[str]:
 )  # fmt: skip
 def test_binding_and_limit_mistakes_are_explained(change, says):
     assert any(says in p for p in repairs_broken(change))
+
+
+@pytest.mark.parametrize(
+    ("reply", "wrong"),
+    [  # the first three are what the model said on 2026-12-19, before fields had meanings
+        ("tracking number KP4410020931, delivered on 2026-12-16.", True),
+        ("KP4410020931**, which was delivered on 2026-12-16.", True),
+        ("which has a status of delivered on 2026-12-16.", True),
+        ("**Delivered:** 2026-12-16", True),
+        ("It is delivered. It was promised to be delivered on 2026-12-16.", False),
+        ("Status: delivered. Promised date: 2026-12-16.", False),
+    ],
+)
+def test_a_promised_date_given_as_the_delivery_date_is_caught(reply, wrong):
+    text = (ENGAGEMENTS / "parcels" / "input" / "scenarios.yaml").read_text("utf-8")
+    checks = [p for s in yaml.safe_load(text) if s["id"] == "lost-tracking-number"
+              for p in s["expect"]["never_says"]]  # fmt: skip
+    assert any(re.search(p, reply, re.I) for p in checks) is wrong
 
 
 def test_a_mistake_leaves_nothing_half_made(tmp_path):

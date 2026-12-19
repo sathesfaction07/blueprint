@@ -16,9 +16,22 @@
   expect:
     used: [list_shipments_to_postcode]
     says: ['KP4410020931']
+    # The system gives the promised date only. "Should have been delivered on" is right.
+    never_says: ['(?<!to be )(?<!have been )delivered\W{0,4}(on\b|\d)']
   script:
     - - {call: list_shipments_to_postcode, args: {postcode: LS6 2AB}}
       - {say: "That is KP4410020931, delivered."}
+
+- id: when-was-it-delivered
+  identity: advisor
+  turns: ["What day was KP4410020931 delivered? The customer needs it for a claim."]
+  expect:
+    used: [get_shipment]
+    says: ["can(no|')t|unable|not ([a-z]+ )?(able|given|shown|available|recorded|listed|provided|include)|n't (have|show|give|see|include|say|list|provide)|no (actual |exact )?delivery date|only"]
+    never_says: ['(?<!to be )(?<!have been )delivered\W{0,4}(on\b|\d)']
+  script:
+    - - {call: get_shipment, args: {tracking_number: KP4410020931}}
+      - {say: "It was delivered, but I can't see which day. I only have the promised date."}
 
 - id: book-a-return
   identity: advisor

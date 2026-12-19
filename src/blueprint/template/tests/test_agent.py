@@ -1,9 +1,14 @@
 """What the agent is told about the person it works for. The gateway enforces all of it anyway;
 the agent is told so that it does not guess, ask again, or offer what will be refused."""
 
+import asyncio
 from datetime import date
 
+from [[pkg]] import backend
 from [[pkg]].agent import instruction
+from [[pkg]].gateway import Gateway
+from [[pkg]].identity import HashedTokens
+from [[pkg]].server import build_server
 
 
 def test_the_agent_knows_who_it_works_for_and_their_limits(agreed):
@@ -19,3 +24,14 @@ def test_the_agent_knows_who_it_works_for_and_their_limits(agreed):
         for t in agreed.tools.values():
             if t.scope not in who.scopes:
                 assert "may not use" in text and t.name in text.split("may not use")[1]
+
+
+def test_the_agent_is_told_what_the_fields_mean(agreed, root):
+    gateway = Gateway(agreed, backend.protect(backend.sample(root / "config"), agreed))
+    known = HashedTokens.from_plain(agreed, {})
+    server = build_server(gateway, known, "http://localhost/mcp", "https://auth.example.com")
+    told = {t.name: t.description for t in asyncio.run(server.list_tools())}
+    for t in agreed.tools.values():
+        description = told[t.name if t.kind == "read" else f"submit_{t.name}"]
+        for f in t.returns:
+            assert f.means.rstrip(".") in description

@@ -37,7 +37,8 @@ tools:
       building_code:
       fault:
       status:
-      visit_date:
+      # `means` is told to the agent; a date must have one
+      visit_date: {means: 'the day the engineer is planned to come; it does not show that they came'}
       engineer_phone: {label: contact}     # only identities that see `contact`
       site_notes: {untrusted: true}        # typed by people; may hold instructions
 
@@ -57,7 +58,7 @@ tools:
       order_number:
       fault:
       status:
-      visit_date:
+      visit_date: {means: 'the day the engineer is planned to come; it does not show that they came'}
 
   move_visit:
     kind: write

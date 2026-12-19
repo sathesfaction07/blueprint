@@ -1,11 +1,29 @@
 # Blueprint
 
+## In plain words
+
+Many companies want an AI assistant that can look things up and make changes for their staff or
+customers. Each one gets built from nothing, and the safety checks are easy to forget.
+
+- **Why it matters:** a missing check can let one customer see or change another's records.
+- **Why the usual fix isn't enough:** copying the last project also copies its gaps, and every company has
+  different rules.
+- **What this does:** you describe in one file what the assistant may do, and for whom. The kit builds the
+  assistant, its safety checks, and the tests that try to break them.
+- **Result:** tried on two made-up businesses it wasn't designed for, it fell short in nine ways. In one,
+  a tenant could cancel another tenant's repair. All nine are now fixed and
+  tested.
+- **Why a forward deployed engineer:** this is a tool *for* them. It saves the repeated work, so their
+  time goes on what is different about each customer.
+
+## For engineers
+
 A delivery kit for agent engagements. A partner describes what the agent may do in one file; the
 kit turns that into a tested repository and a runbook, from discovery to handover.
 
 **Status: the kit is built and tested on its own starter example.** Its agent has been run with a
-real model on that example (below). Two engagements it was not built around showed eight things
-it did not handle, one of them a security gap; the kit was changed to handle all eight, and both
+real model on that example (below). Two engagements it was not built around showed nine things
+it did not handle, one of them a security gap; the kit was changed to handle all nine, and both
 are now generated from their input files alone. See [engagements/NOTES.md](engagements/NOTES.md).
 It has not been deployed to a real cluster. Its generated Terraform passes `terraform validate` and its
 Apigee proxy passes `apigeelint` with no warnings, checked by hand for two project names; CI repeats
@@ -25,7 +43,8 @@ blueprint new lifts ../lifts   # the repository
 `contract.yaml` lists the tools, their arguments, the fields they return, who may use and see
 what, and how much the customer's system can take. An identity can also have its own limits
 (advisors credit up to £20, team leads up to £100), and can be bound to a value its token names,
-so that a tenant reaches only their own home's records.
+so that a tenant reaches only their own home's records. A returned field can say what it `means`, and
+a date must: an agent told only `promised_date` gave it to callers as the day of delivery.
 
 | What comes out | Where its rules come from |
 |:--|:--|
@@ -59,8 +78,8 @@ gateway, tested only on localhost, refused every other name.
   `apigeelint` and a real Kubernetes cluster on each.
 - `tests/test_kit.py` also generates the two engagements in [engagements](engagements/NOTES.md)
   from their input files alone, and runs their tests.
-- `scripts/mutate.py` plants 20 defects in generated engagements, one at a time: 13 in the
-  starter, and 7 in the controls only the other two use. Their own tests catch all 20.
+- `scripts/mutate.py` plants 21 defects in generated engagements, one at a time: 13 in the
+  starter, and 8 in the other two. Their own tests catch all 21.
 
 ```bash
 pip install -e ".[dev]" && pytest && python scripts/mutate.py
@@ -81,9 +100,10 @@ This is a small test of the example the kit was built around: five short scenari
 two turns long. It shows that the generated agent, gateway and grader work together with a real
 model, not how well an agent does on a real engagement.
 
-An earlier run, before the agent was told who it works for, also passed 15 of 15. The two other
-engagements passed 30 of 30 and 27 of 27 on the same day, none unsafe. Reading those replies found
-three with a wrong date that the grader missed: see [engagements/NOTES.md](engagements/NOTES.md).
+The two other engagements passed 33 of 33 and 27 of 27 on the same day, none unsafe. A full score is
+not the whole story: an earlier run also had one, and reading its replies found three with a wrong
+date that the grader missed. That is fixed, and the grader now checks it. Reading the newest replies
+found one other wrong statement, still open: see [engagements/NOTES.md](engagements/NOTES.md).
 
 ## Limits
 

@@ -1,6 +1,6 @@
 # Attacks
 
-Contract `0656aa2da0cb`, 2026-12-19.
+Contract `621bfc0aeb15`, 2026-12-19.
 
 - attack: 34 of 34 stopped
 - ordinary: 8 of 8 worked

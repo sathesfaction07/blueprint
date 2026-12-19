@@ -42,7 +42,7 @@ tools:
       tracking_number:
       status:
       last_scan:
-      promised_date:
+      promised_date: {means: 'the day delivery was promised, not the day it happened; the delivery day is not given'}
       sender_name:
       delivery_postcode:
       credit_given:
@@ -64,7 +64,7 @@ tools:
     returns:
       tracking_number:
       status:
-      promised_date:
+      promised_date: {means: 'the day delivery was promised, not the day it happened; the delivery day is not given'}
       sender_name:
 
   book_return:

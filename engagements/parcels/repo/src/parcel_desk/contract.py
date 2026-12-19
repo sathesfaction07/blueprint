@@ -19,6 +19,7 @@ import yaml
 SLUG = re.compile(r"[a-z][a-z0-9-]{1,28}[a-z0-9]")
 IDENT = re.compile(r"[a-z][a-z0-9_]{1,40}")
 TYPES = ("string", "integer", "number", "date", "choice")
+DATE_NAME = re.compile(r"(^|_)(date|day|time|at|on)$")  # a returned field that says when
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 LONGEST_STRING = 2_000
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -131,6 +132,7 @@ class Field:
     name: str
     label: str = ""  # only identities that list this label see the field
     untrusted: bool = False  # free text people wrote; may try to instruct the model
+    means: str = ""  # told to the agent, so it does not guess from the name
 
 
 @dataclass(frozen=True)
@@ -164,6 +166,12 @@ class Tool:
             elif p.required:
                 raise InvalidArgumentError(f"{p.name} is required")
         return out
+
+    @property
+    def meanings(self) -> str:
+        """What the returned fields mean, for the tool's description."""
+        told = [f"{f.name} is {f.means.rstrip('.')}." for f in self.returns if f.means]
+        return " ".join(["In the result:", *told]) if told else ""
 
     def example(self, today: date) -> dict[str, Any]:
         return {p.name: p.example_value(today) for p in self.params if p.required}
@@ -311,9 +319,15 @@ def _tool(name: str, raw: Any, problems: list[str]) -> Tool | None:
     fields = []
     for n, f in (raw.get("returns") or {}).items():
         f = f or {}
-        if extra := set(f) - {"label", "untrusted"}:
+        if extra := set(f) - {"label", "untrusted", "means"}:
             problems.append(f"{where}.returns.{n}: unknown key {', '.join(sorted(extra))}")
-        fields.append(Field(n, f.get("label", ""), bool(f.get("untrusted"))))
+        means = " ".join(str(f.get("means") or "").split())
+        if DATE_NAME.search(n) and not means:
+            problems.append(
+                f"{where}.returns.{n}: say what it means, such as 'the day it was promised, "
+                "not the day it arrived'; the agent will guess from the name"
+            )
+        fields.append(Field(n, f.get("label", ""), bool(f.get("untrusted")), means))
     return Tool(
         name, raw["kind"], raw.get("scope", ""), " ".join(str(raw.get("description")).split()),
         raw.get("owner", ""), tuple(p for p in params if p), tuple(fields), bool(raw.get("many")),

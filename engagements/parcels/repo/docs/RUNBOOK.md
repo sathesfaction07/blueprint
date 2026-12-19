@@ -14,6 +14,8 @@ Five phases. Each ends at a gate, which is a command that looks at evidence in t
    - If a write times out, how do you find out whether it happened? What if it is sent twice?
    - Which fields are personal, and who sees them today?
    - Which fields hold text typed by customers or staff? The agent must not obey it.
+   - What does each date mean: planned, promised or done? What would staff expect to see that the
+     system does not give? Write both in the contract under `means`, or the agent will guess.
    - How old is the data in each copy of it?
 4. Write the answers in `docs/DISCOVERY.md`, including what you will **not** build.
 5. Write `config/contract.yaml`. Every write needs a named owner at the customer.
