@@ -38,6 +38,7 @@ DEFECTS = [("scope check off","gateway.py","if tool.scope not in who.scopes:","i
 ("per-identity limits ignored","contract.py","if p.name in limits:","if False:",PARCELS),
 ("agent not told its limits","agent.py",'lines.append(f"For them, {tool} allows {param} up to {most:g}.")',"pass",PARCELS),
 ("agent not told what fields mean","server.py",'f"{t.description} {t.meanings}".rstrip()',"t.description",PARCELS),
+("no reminder beside typed text","gateway.py",', "reminder": REMINDER}',"}"),
 ]  # fmt: skip
 
 

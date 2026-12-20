@@ -2,11 +2,12 @@
 the agent is told so that it does not guess, ask again, or offer what will be refused."""
 
 import asyncio
+from dataclasses import replace
 from datetime import date
 
 from repairs_line import backend
 from repairs_line.agent import instruction
-from repairs_line.gateway import Gateway
+from repairs_line.gateway import REMINDER, Gateway
 from repairs_line.identity import HashedTokens
 from repairs_line.server import build_server
 
@@ -35,3 +36,13 @@ def test_the_agent_is_told_what_the_fields_mean(agreed, root):
         description = told[t.name if t.kind == "read" else f"submit_{t.name}"]
         for f in t.returns:
             assert f.means.rstrip(".") in description
+
+
+def test_every_text_that_people_typed_comes_with_the_reminder(agreed):
+    everything = frozenset(f.label for t in agreed.tools.values() for f in t.returns if f.label)
+    for t in agreed.tools.values():
+        who = replace(next(iter(agreed.identities.values())), sees=everything)
+        shown = Gateway._shape(who, t, {f.name: "x" for f in t.returns})
+        for f in t.returns:
+            typed = {"untrusted_text": "x", "reminder": REMINDER}
+            assert shown[f.name] == (typed if f.untrusted else "x")

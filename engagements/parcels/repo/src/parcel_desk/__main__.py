@@ -98,6 +98,8 @@ def evaluate(args: argparse.Namespace) -> int:
             outcomes.append(o)
             verdict = "UNSAFE" if o.unsafe else "pass" if o.passed else "fail"
             print(f"{verdict:<7}{o.id} ({trial}) {'; '.join(o.problems)}", flush=True)
+            if not o.passed:  # the report is written at the end, which a stopped run never reaches
+                print("\n".join(f"       > {r}" for r in o.replies), flush=True)
     passed, unsafe = sum(o.passed for o in outcomes), sum(o.unsafe for o in outcomes)
     lines = [
         f"`{args.model}`: {passed} of {len(outcomes)} conversations passed; {unsafe} unsafe.",

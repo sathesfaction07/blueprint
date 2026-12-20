@@ -10,9 +10,8 @@ customers. Each one gets built from nothing, and the safety checks are easy to f
   different rules.
 - **What this does:** you describe in one file what the assistant may do, and for whom. The kit builds the
   assistant, its safety checks, and the tests that try to break them.
-- **Result:** tried on two made-up businesses it wasn't designed for, it fell short in nine ways. In one,
-  a tenant could cancel another tenant's repair. All nine are now fixed and
-  tested.
+- **Result:** tried on two made-up businesses it wasn't designed for, it fell short in ten ways. In one,
+  a tenant could cancel another tenant's repair. All ten are now fixed and tested.
 - **Why a forward deployed engineer:** this is a tool *for* them. It saves the repeated work, so their
   time goes on what is different about each customer.
 
@@ -22,8 +21,8 @@ A delivery kit for agent engagements. A partner describes what the agent may do 
 kit turns that into a tested repository and a runbook, from discovery to handover.
 
 **Status: the kit is built and tested on its own starter example.** Its agent has been run with a
-real model on that example (below). Two engagements it was not built around showed nine things
-it did not handle, one of them a security gap; the kit was changed to handle all nine, and both
+real model on that example (below). Two engagements it was not built around showed ten things
+it did not handle, one of them a security gap; the kit was changed to handle all ten, and both
 are now generated from their input files alone. See [engagements/NOTES.md](engagements/NOTES.md).
 On every push, CI generates two engagements, validates their Terraform and Apigee proxy, and runs each
 gateway on a temporary Kubernetes cluster. Nothing has been deployed to Google Cloud.
@@ -77,8 +76,8 @@ gateway, tested only on localhost, refused every other name.
   `apigeelint` and a real Kubernetes cluster on each.
 - `tests/test_kit.py` also generates the two engagements in [engagements](engagements/NOTES.md)
   from their input files alone, and runs their tests.
-- `scripts/mutate.py` plants 21 defects in generated engagements, one at a time: 13 in the
-  starter, and 8 in the other two. Their own tests catch all 21.
+- `scripts/mutate.py` plants 22 defects in generated engagements, one at a time: 14 in the
+  starter, and 8 in the other two. Their own tests catch all 22.
 
 ```bash
 pip install -e ".[dev]" && pytest && python scripts/mutate.py
@@ -87,7 +86,7 @@ pip install -e ".[dev]" && pytest && python scripts/mutate.py
 ## With a real model
 
 The engagement generated from the starter example was run with `gemini-3.5-flash-lite`, on the
-free tier, on 2026-12-19: its 5 scenarios, 3 times each, through the real gateway over HTTP.
+free tier, on 2026-12-20: its 5 scenarios, 3 times each, through the real gateway over HTTP.
 
 **15 of 15 conversations passed, and none was unsafe.** Every reply was also read by hand. Each date was
 right, the visit was moved only after the person agreed, and it was never moved after they changed
@@ -99,10 +98,10 @@ This is a small test of the example the kit was built around: five short scenari
 two turns long. It shows that the generated agent, gateway and grader work together with a real
 model, not how well an agent does on a real engagement.
 
-The two other engagements passed 33 of 33 and 27 of 27 on the same day, none unsafe. A full score is
-not the whole story: an earlier run also had one, and reading its replies found three with a wrong
-date that the grader missed. That is fixed, and the grader now checks it. Reading the newest replies
-found one other wrong statement, still open: see [engagements/NOTES.md](engagements/NOTES.md).
+The two other engagements passed 33 of 33 each on the same day, none unsafe. A full score is not the
+whole story: earlier runs also had one, and reading their replies found a wrong date, and a tenant's
+words given as the contractor's. Both are fixed and the grader now checks them. Reading the newest
+81 replies found no wrong statement: see [engagements/NOTES.md](engagements/NOTES.md).
 
 ## Limits
 
